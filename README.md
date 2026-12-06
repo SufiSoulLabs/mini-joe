@@ -9,7 +9,7 @@ the lights are all drawn in code: there are no images.
 
 ## What he does
 
-- **Lives on his own.** He sleeps at his bedtime, chants at dawn, studies in the day, writes at
+- **Lives on his own.** He sleeps at his bedtime (say good night and he folds his hands and lies down), chants at dawn, studies in the day, writes at
   night and tends the diya. When you come back he tells you what he did while you were away.
 - **Talks like you.** Hinglish, in your own voice, with your memories; he learns new ones as you
   chat. Quick chips ("Kaise ho?", "Kuch sunao", "Aaj ka ichinen?") for when you don't want to type.
@@ -25,7 +25,7 @@ the lights are all drawn in code: there are no images.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole Mini Joe page, exactly as published (version 22). |
+| `index.html` | The whole Mini Joe page, exactly as published (version 23). |
 | `tests/` | Browser tests that check his behaviour and take screenshots. |
 | `tests/fixture.json` | A clean sample save used by the tests (no chats or journal). |
 
@@ -53,6 +53,7 @@ node tests/room-taps.js     # tapping the tulsi, diya and window
 node tests/night.js         # lamp and lights after dark, chanting with Hope
 node tests/features.js      # birthday, streaks, evening journal, Sunday reflection
 node tests/diya-reach.js    # the diya reach, frame by frame
+node tests/bedtime.js       # 3am returns, good night, the morning after, dozing off at bedtime
 node tests/face.js          # high-resolution renders of his face (see crophead.py)
 ```
 

@@ -276,7 +276,7 @@ function simulate(ms) {
       if (hr === 6) S.peace = Math.max(S.peace, 80);      // dawn daimoku
       if (hr === 21) S.inspire = Math.max(S.inspire, 75); // a few lines at night
     }
-    S.asleep = bedtime() && S.energy < 90;
+    S.asleep = bedtime();
     return;
   }
   drift(ms);
@@ -402,6 +402,9 @@ const T = {
   hi: ["Haan bolo, big me.", "Namaste. *smiles*", "Aa gaye? Chalo."],
   other: ["Hmm. Aur batao.", "Interesting. But who's the one asking? *smiles*", "Thik hai. Let me sit with that.", "Simple baat yehi hai ki... hmm, I'm still thinking.", "Achha? Thoda aur samjhao.", "*listens, chin on hand*", "Hmm. Yeh toh sochne wali baat hai."],
 };
+const NIGHT_RE = /good ?night|\bgn\b|shubh ratri|\bso ja(o|a)?\b|\bsoja(o)?\b|go to sleep|sleep (now|well|tight)|sone ja|\bab so\b/i;
+const WHY_AWAKE_RE = /(why|kyu|kyo|kyon|kyun).{0,24}(sleep|\bso(ye|ya|e)?\b|jaag|awake)|\bso(ye|ya)? (kyu|kyo|kyon|kyun|nahi|nhi)|(not|n't) (sleep|asleep)|still (up|awake)/i;
+const canSleep = () => bedtime() || S.energy < 60 || hourNow() >= 21 || hourNow() < 5;
 const WAKE_RE = /\b(wake|waking|utho|uth|uthiye|jaag|jaago|jago|rise)\b|get ?up|\bup+\b|good ?morning|subah/i;
 function ruleReply(t) {   // never the same line twice in a row; mood effects apply once
   let r = ruleReply0(t); const p = S.peace, b = S.bond; let n = 0;
@@ -409,7 +412,11 @@ function ruleReply(t) {   // never the same line twice in a row; mood effects ap
   ruleReply.last = r; return r; }
 function ruleReply0(t) {
   const s = t.toLowerCase();
-  if (S.asleep) return WAKE_RE.test(s) ? (doWake(), pick(["*yawns* Thik hai, thik hai. Utth gaya.", "*stretches* Haan, haan. Jaag gaya, big me.", "Mmh… okay. Good morning-ish."])) : pick(T.asleep);
+  if (S.asleep) return WAKE_RE.test(s) && !NIGHT_RE.test(s) ? (doWake(), pick(["*yawns* Thik hai, thik hai. Utth gaya.", "*stretches* Haan, haan. Jaag gaya, big me.", "Mmh… okay. Good morning-ish."])) : pick(T.asleep);
+  if (NIGHT_RE.test(s)) return canSleep() ? pick(["*folds hands in namaste* Shubh ratri, big me. Tum bhi so jao.", "*folds hands in namaste* Shubh ratri. Lamp dheema, dil halka. Kal milte hain.", "*yawns* Good night, big me. Sapne mein milte hain."])
+    : pick(["Good night? Abhi toh din hai, yaar. *smiles*", "Abhi neend nahi aa rahi. Tum aaram karo, main yahin hoon."]);
+  if (WHY_AWAKE_RE.test(s)) return bedtime() ? pick(["Tumhara intezaar kar raha tha, big me. *yawns* Ab so jaata hoon.", "Neend tumhare bina aati kahan hai? *yawns* Chalo, ab sota hoon."]) : "Abhi toh din hai, yaar. Raat ko soonga. *smiles*";
+  if (/good ?morning|suprabhat/.test(s)) return pick(["Good morning, big me! *stretches* Naya din, naya ichinen.", "Subah ho gayi. Chalo, pehle daimoku, phir duniya.", "Good morning! Tulsi, chai, daimoku. Bas, din set."]);
   if (/how are you|how do you feel|kaise ho|kaisa hai|you ok/.test(s)) return T.how[mood()] || T.how.okay;
   if (/kaisa tha din|how was (your )?day|din kaisa/.test(s)) return `Accha tha. ${S.tulsiDay === dayKey() ? "Tulsi ko paani diya, " : ""}${pupName() ? pupName() + " ke saath khela, " : ""}aur thoda soch-vichaar. Tumhara kaisa tha?`;
   if (/kuch sunao|tell me something|kahani|story/.test(s)) return pick([
@@ -422,7 +429,7 @@ function ruleReply0(t) {
     "Aaj ka ichinen: jo cheez tal rahe ho, uska pehla 10 minute. Abhi.", "Aaj ka ichinen: kisi ek insaan ke liye candle bano. Chhota sa kaam, badi roshni."]);
   if (/who are you|what are you|alive|real/.test(s)) return pick(T.self);
   if (/hate|stupid|dumb|ugly|bad/.test(s)) { S.peace = clamp(S.peace - 5); return pick(T.hurt); }
-  if (/love|good|nice|best|proud/.test(s)) { S.bond = clamp(S.bond + 2); return pick(T.love); }
+  if (/\b(love|nice|best|proud)\b|good (job|boy|work|one)|accha laga|pyaar/.test(s)) { S.bond = clamp(S.bond + 2); return pick(T.love); }
   if (/afraid|scared|fear|worried|anxious|dar/.test(s)) return pick(T.fear);
   if (/sad|lonely|alone|low|tired of|lost/.test(s)) return pick(T.low);
   if (/moksha|liberat|enlight|sadhana|spiritual/.test(s)) return pick(T.moksha);
@@ -511,11 +518,15 @@ async function talk(text) {
     named = /tum (hi )?rakh|aap rakh|khud rakh|you (choose|pick|decide|name)|your choice|tum batao/i.test(text) ? "Ichi" : pupNameFrom(text);
     if (named) { S.pup.name = named; awaitPup = 0; pup.happy = 4; pup.hold = performance.now() + 1500; if (!pup.y) pup.vy = 250; yip(); const h = pupHead(); burst("heart", h.x, h.y - 8, 4); }
   }
+  const nightAsk = !S.asleep && NIGHT_RE.test(text), whyAwake = !S.asleep && !nightAsk && WHY_AWAKE_RE.test(text), sleepy = canSleep();
+  const willSleep = (nightAsk && sleepy) || (whyAwake && bedtime());
+  const nightNote = nightAsk ? (sleepy ? "He is saying good night. You are going to sleep right after this: wish him shubh ratri warmly in one short line, with *folds hands in namaste*." : "He is saying good night, but it is daytime and you are not sleepy: say so playfully in one short line.")
+    : whyAwake ? (bedtime() ? "He asks why you are still awake. Say, warmly, that you were waiting up for him, and that you will sleep now." : "He asks about sleep, but it is daytime: answer playfully.") : "";
   S.bond = clamp(S.bond + 1); S.peace = clamp(S.peace + 1);
   think();
   let reply = ""; aiReply.face = "";
   if (sample && aiOn && !S.asleep) {
-    try { reply = await aiReply(text, named ? `He just named your pup "${named}"${named === "Ichi" ? " (actually he let you choose, and you chose Ichi, from ichinen)" : ""}. React with joy in one or two short lines, using the name, maybe with *pets the pup*.` : journaling ? "He just answered your evening question about how his day went; it is saved in his journal. Respond warmly and specifically to what he said, in one or two short sentences." : ""); }
+    try { reply = await aiReply(text, named ? `He just named your pup "${named}"${named === "Ichi" ? " (actually he let you choose, and you chose Ichi, from ichinen)" : ""}. React with joy in one or two short lines, using the name, maybe with *pets the pup*.` : journaling ? "He just answered your evening question about how his day went; it is saved in his journal. Respond warmly and specifically to what he said, in one or two short sentences." : nightNote); }
     catch (e) { const c = e && e.code;
       if (c === "not_granted") { aiOn = false; brain("off"); }
       else if (c === "rate_limited") setFoot("Joe needs a short breather before more chatting.");
@@ -528,6 +539,7 @@ async function talk(text) {
   S.chat.push({ who: "pet", text: reply, t: Date.now() }); S.chat = S.chat.slice(-30);
   say(reply, 8000); if (aiReply.face) setExpr(aiReply.face, 8000); speakJoe(reply); render(); save();
   busy = false; $("talkBtn").disabled = false;
+  if (willSleep) setTimeout(sleepRitual, 2600);
 }
 
 /* ---------------- scene ---------------- */
@@ -1508,10 +1520,10 @@ let chipsKey = "";
 function chipList() {
   const h = hourNow(), nm = pupName();
   if (S.asleep) return [["say", "Utho, Joe!"], ["pat", "Sone do, pyaar se"]];
-  const list = [["say", h < 12 ? "Good morning, Joe" : h < 17 ? "Kaise ho?" : "Kaisa tha din?"], ["say", "Kuch sunao"]];
+  const list = [["say", h < 5 ? "Kaise ho?" : h < 12 ? "Good morning, Joe" : h < 17 ? "Kaise ho?" : "Kaisa tha din?"], ["say", "Kuch sunao"]];
   if (S.pup && !fetchGame) list.push(["fetch", nm ? `${nm} ke saath khelo` : "Pup ke saath khelo"]);
   list.push(["say", "Aaj ka ichinen?"]);
-  if (h >= 21 || h < 4) list.push(["say", "Good night, Joe"]);
+  if (h >= 21 || h < 4) list.unshift(["say", "Good night, Joe"]);
   return list;
 }
 function renderChips() {
@@ -1781,7 +1793,7 @@ function update(dt, now) {
   pet.r = clamp(Math.min(W, H) * .074, 17, 31);
   if (S.asleep && Math.random() < dt * 1.2) parts.push({ kind: "z", x: (pet.headX || pet.x) + 10, y: (pet.headY || gy) - 20, vx: 12, vy: -22, life: 2.2, t: 0, r: 1 });
   if (S.asleep && S.energy >= 100 && !bedtime()) { doWake(); say("*stretches* Utth gaya. Naya din."); }
-  if (!S.asleep && bedtime() && S.energy < 45 && !mode && Math.random() < dt / 30) { goSleep(); say("Bohot late ho gaya. Shubh ratri."); }
+  if (!S.asleep && bedtime() && !mode && !busy && !fetchGame && !act && !bubble && performance.now() - lastTouch > 120e3 && Math.random() < dt / 20) { say("*yawns* Bohot late ho gaya. Shubh ratri.", 4000); goSleep(); }
 
   pet.nextBlink -= dt; if (pet.nextBlink <= 0) { pet.blink = .14; pet.nextBlink = rand(2, 5); }
   pet.blink = Math.max(0, pet.blink - dt); pet.wave = Math.max(0, pet.wave - dt);
@@ -1828,8 +1840,9 @@ function frame(now) {
   drawPup(t);
   drawBall();
   drawParts(dt);
-  if (S.asleep || sk.night) { ctx.fillStyle = S.asleep ? "rgba(10,14,34,.45)" : "rgba(20,24,50,.22)"; ctx.fillRect(0, 0, W, H); }
-  else if (raining()) { ctx.fillStyle = "rgba(40,50,70,.12)"; ctx.fillRect(0, 0, W, H); }
+  const dimT = S.asleep ? .45 : sk.night ? .22 : 0; frame.dim = frame.dim == null ? dimT : frame.dim + (dimT - frame.dim) * Math.min(1, dt * .8);
+  if (frame.dim > .004) { ctx.fillStyle = `rgba(14,18,44,${frame.dim})`; ctx.fillRect(0, 0, W, H); }
+  if (!S.asleep && !sk.night && raining()) { ctx.fillStyle = "rgba(40,50,70,.12)"; ctx.fillRect(0, 0, W, H); }
   drawLights(t, sk);
   drawNightLife(now);
   if (mode && mode.seated && mode.kind === "chant") drawChantTimer();
@@ -1968,10 +1981,20 @@ $("aWrite").onclick = () => {
 function doWake() { S.asleep = false; S.energy = Math.max(S.energy, 45); S.peace = Math.max(S.peace, 30); S.pokes = 0; render(); save();
   if (pendingStory) { const st = pendingStory; pendingStory = null; tellStory(st); } }
 function goSleep() { S.asleep = true; endMode(); render(); save(); }
+/* Saying good night: hands folded, then he lies down; the lamp drops to an ember and the room fades. */
+function sleepRitual() {
+  if (S.asleep) return;
+  fetchGame = null; if (mode) endMode();
+  if (!act || act.kind !== "namaste") doAct("namaste");
+  setTimeout(() => { if (S.asleep) return; act = null; goSleep(); S.goodnight = Date.now(); save(); }, 2300);
+}
+let lastTouch = performance.now();
+document.addEventListener("pointerdown", () => { lastTouch = performance.now(); }, true);
+document.addEventListener("keydown", () => { lastTouch = performance.now(); }, true);
 $("aSleep").onclick = () => {
   if (S.asleep) { doWake(); say("*yawns* Utth gaya.", 2500); return; }
   if (S.energy > 85 && !bedtime()) { say("Abhi neend nahi aa rahi, yaar.", 2500); return; }
-  goSleep(); say("Shubh ratri. Fan on, lights off.", 2500);
+  goSleep(); S.goodnight = Date.now(); save(); say("Shubh ratri. Fan on, lights off.", 2500);
 };
 $("talkForm").addEventListener("submit", e => {
   e.preventDefault(); const v = $("talkIn").value.trim(); if (!v || busy) return;
@@ -2199,6 +2222,8 @@ function greet(fromAccount, awayMs = away) {
   if (bd.today && !S.asleep) { msg = "Janamdin mubarak, big me! Another trip around the sun. Sab badlega."; for (let i = 0; i < 4; i++) setTimeout(() => burst("heart", (pet.headX || pet.x) + rand(-40, 40), (pet.headY || 200) - 30, 3), i * 500); }
   else if (S.asleep) msg = "zzz… (pat my head, or tap Wake)";
   else if (!hadLocal && !fromAccount) msg = "Arre. Yeh toh main hoon. Hey, big me. I live in your phone now.";
+  else if (h < 5 && hadLocal) msg = pick([`${h || 12} baj gaye, big me. Itni raat ko? *yawns* Neend nahi aa rahi?`, "Itni raat ko jaage ho? Chalo, thodi der saath baithte hain. Phir dono so jayenge."]);
+  else if (S.goodnight && Date.now() - S.goodnight < 16 * HOUR && h >= 5 && h < 12) { msg = "Good morning, big me! *stretches* Raat ko tumne good night bola tha. Poori neend li maine."; S.goodnight = 0; }
   else if (noteDue() === "bday-late") msg = "Tum hamare birthday pe nahi aaye… *smiles* Koi baat nahi. Maine kuch likh ke rakha hai. Upar wala card dekho.";
   else if (hrs > 12) msg = "Kahan the? *smiles* The room gets quiet without you.";
   else if (hrs > 3) msg = "There you are. Thik hai, chalo.";
