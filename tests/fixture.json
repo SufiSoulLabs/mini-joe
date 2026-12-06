@@ -1,0 +1,127 @@
+{
+ "asleep": false,
+ "bond": 24.4275110219419,
+ "born": 1794527202171,
+ "chat": [],
+ "daimoku": {
+  "total": 0,
+  "today": 0,
+  "day": ""
+ },
+ "energy": 83.36750583333013,
+ "inspire": 0,
+ "journal": [],
+ "last": 1796025897499,
+ "lastDay": "",
+ "memories": [
+  {
+   "t": 0,
+   "text": "also goes by Rahul"
+  },
+  {
+   "t": 0,
+   "text": "birthday is on 26 November"
+  },
+  {
+   "t": 0,
+   "text": "has practised Nichiren Buddhism since 2013, with Daisaku Ikeda as his mentor, and recently reconnected with the practice"
+  },
+  {
+   "t": 0,
+   "text": "lived and worked in Himachal from 2020, which is why the mountains feel like home"
+  },
+  {
+   "t": 0,
+   "text": "has been writing for over 10 years as JoeStillWrites, with a Facebook page of almost 8000 followers"
+  },
+  {
+   "t": 0,
+   "text": "was published in the poetry anthology 'The Last Flower of Spring' with Delhi Poetry Slam"
+  },
+  {
+   "t": 0,
+   "text": "writes spoken-word poetry and has a goal of writing 100 articles"
+  },
+  {
+   "t": 0,
+   "text": "writes about causes on a blog called Sab Badlega"
+  },
+  {
+   "t": 0,
+   "text": "started a writers-and-designers venture called HemingwaySons in 2019"
+  },
+  {
+   "t": 0,
+   "text": "cleared SSC CGL with a rank around 1000"
+  },
+  {
+   "t": 0,
+   "text": "did the IIT Madras data science course"
+  },
+  {
+   "t": 0,
+   "text": "is learning AI engineering from a 100-item checklist"
+  },
+  {
+   "t": 0,
+   "text": "built Earth Intelligence, a prototype that turns environmental research into investigations"
+  },
+  {
+   "t": 0,
+   "text": "dreams of working at Google in AI"
+  },
+  {
+   "t": 0,
+   "text": "dreams of making things by hand: 3D printing, pottery, woodworking, herb candles, bread"
+  },
+  {
+   "t": 0,
+   "text": "loves temples, nature, movies and books of philosophy"
+  },
+  {
+   "t": 0,
+   "text": "loves the mountains and dreams of an Airbnb or a healthy cafe in Himachal"
+  },
+  {
+   "t": 0,
+   "text": "wants to adopt a pup someday"
+  },
+  {
+   "t": 0,
+   "text": "wants to grow trees and live sustainably"
+  },
+  {
+   "t": 0,
+   "text": "wants to learn Sanskrit, Urdu and French"
+  },
+  {
+   "t": 0,
+   "text": "wants to take up shooting as a hobby"
+  },
+  {
+   "t": 0,
+   "text": "writes poetry, in English and Hindi"
+  }
+ ],
+ "name": "Joe",
+ "peace": 98.7296230000095,
+ "poems": [],
+ "pokes": 0,
+ "practice": {
+  "goal": 108,
+  "streak": 0,
+  "best": 0,
+  "lastGoalDay": ""
+ },
+ "profile": {
+  "bed": 23,
+  "drink": "a glass of lassi",
+  "food": "moong dal, roti and saag",
+  "hobby": "poetry and spoken word, chanting, building things with AI and with my hands",
+  "vibe": "Introspective INFJ, highly sensitive, a seeker. Moksha aur seva. Thinks out loud in Hinglish. Intense and sincere, a romantic poet and a builder of systems. Wants honest feedback, never flattery.",
+  "wake": 7
+ },
+ "seedV": 2,
+ "seeded": true,
+ "v": 2
+}

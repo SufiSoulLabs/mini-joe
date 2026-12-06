@@ -1,0 +1,62 @@
+# Mini Joe
+
+A tiny, living version of Joe in a little room on your phone: a sage in a white kurta and ochre
+shawl who chants, writes poems, waters his tulsi, plays fetch with his pup Hope, and talks with
+you in Hinglish. It runs as a Claude artifact, and Claude gives him his replies.
+
+Everything is one self-contained page, `index.html` (about 2,200 lines). Joe, Hope, the room and
+the lights are all drawn in code: there are no images.
+
+## What he does
+
+- **Lives on his own.** He sleeps at his bedtime, chants at dawn, studies in the day, writes at
+  night and tends the diya. When you come back he tells you what he did while you were away.
+- **Talks like you.** Hinglish, in your own voice, with your memories; he learns new ones as you
+  chat. Quick chips ("Kaise ho?", "Kuch sunao", "Aaj ka ichinen?") for when you don't want to type.
+- **Acts out what he says.** An *action* in a reply (namaste, chin on hand, sipping lassi,
+  watering the tulsi, sitting by the window) is what his body does, with matching expressions.
+- **Hope the pup.** Follows him around, naps on the rug, chases fireflies and plays fetch.
+- **Practice.** Chant mode counts daimoku towards a daily goal and keeps a streak.
+- **Your days.** An evening check-in becomes a journal, with a Sunday reflection.
+- **Little rituals.** A birthday note, winter lights in December, a night lamp, rain at 4am.
+- **Voice.** Talk to him by voice and hear him speak, where Claude allows it.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole Mini Joe page, exactly as published (version 22). |
+| `tests/` | Browser tests that check his behaviour and take screenshots. |
+| `tests/fixture.json` | A clean sample save used by the tests (no chats or journal). |
+
+## Updating him
+
+Edit `index.html`, then republish it to the same artifact from a Claude Code session, so the link
+and his saved data stay the same:
+https://claude.ai/artifact/7ozcq8WP3apEyV1CEB4nCQ
+
+Inside Claude the page uses these capabilities: `db` and `user` (his saved data), `sample`
+(Claude replies), `dictation` and `tts` (voice). Opened as a plain web page it still works, with
+simple built-in replies, and saves to the browser only.
+
+## Tests
+
+Needs Node.js and Playwright with Chromium. Each script loads `index.html` in a phone-sized
+browser with a fake clock and prints what happened; screenshots go to `tests/out/`.
+
+```
+node tests/actions.js       # every action and expression, the away story, the birthday note
+node tests/pup.js           # Hope's introduction, naming, and day and night scenes
+node tests/fetch.js         # a full game of fetch, plus the chips
+node tests/fetch-repeat.js  # ten games in a row, to catch a stuck pup
+node tests/room-taps.js     # tapping the tulsi, diya and window
+node tests/night.js         # lamp and lights after dark, chanting with Hope
+node tests/features.js      # birthday, streaks, evening journal, Sunday reflection
+node tests/diya-reach.js    # the diya reach, frame by frame
+node tests/face.js          # high-resolution renders of his face (see crophead.py)
+```
+
+## A note on privacy
+
+`index.html` includes personal details (Joe's memories and persona, from his own notes and blog).
+Anyone who can see this repository can read them.
