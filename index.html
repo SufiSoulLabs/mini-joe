@@ -415,6 +415,7 @@ function ruleReply0(t) {
   if (S.asleep) return WAKE_RE.test(s) && !NIGHT_RE.test(s) ? (doWake(), pick(["*yawns* Thik hai, thik hai. Utth gaya.", "*stretches* Haan, haan. Jaag gaya, big me.", "Mmh… okay. Good morning-ish."])) : pick(T.asleep);
   if (NIGHT_RE.test(s)) return canSleep() ? pick(["*folds hands in namaste* Shubh ratri, big me. Tum bhi so jao.", "*folds hands in namaste* Shubh ratri. Lamp dheema, dil halka. Kal milte hain.", "*yawns* Good night, big me. Sapne mein milte hain."])
     : pick(["Good night? Abhi toh din hai, yaar. *smiles*", "Abhi neend nahi aa rahi. Tum aaram karo, main yahin hoon."]);
+  if (CANT_SLEEP_RE.test(s)) return pick(["Koi baat nahi. Chalo, saath mein saans lete hain. Main hoon na.", "Neend nahi aa rahi? Aao, thodi der saath baithte hain."]);
   if (WHY_AWAKE_RE.test(s)) return bedtime() ? pick(["Tumhara intezaar kar raha tha, big me. *yawns* Ab so jaata hoon.", "Neend tumhare bina aati kahan hai? *yawns* Chalo, ab sota hoon."]) : "Abhi toh din hai, yaar. Raat ko soonga. *smiles*";
   if (/good ?morning|suprabhat/.test(s)) return pick(["Good morning, big me! *stretches* Naya din, naya ichinen.", "Subah ho gayi. Chalo, pehle daimoku, phir duniya.", "Good morning! Tulsi, chai, daimoku. Bas, din set."]);
   if (/how are you|how do you feel|kaise ho|kaisa hai|you ok/.test(s)) return T.how[mood()] || T.how.okay;
@@ -442,7 +443,7 @@ function ruleReply0(t) {
   if (/\b(ai|ml|code|coding|study|learn|checklist|career|job)\b/.test(s)) return pick(["Honest baat? One checklist item today and one tiny build. That's the 80/20.", "Build early. A small working thing beats a perfect plan.", "Freeze the scope, then go all out. Bas."]);
   if (/sab badlega|change/.test(s)) return "Sab badlega. But only from the inside out.";
   if (/^(hi+|hey+|hello+|yo+|namaste|sup|kya hal|kaise ho)\b/.test(s)) return pick(T.hi);
-  if (/kya kar rah|what are you doing|wyd|kya chal/.test(s)) return mode ? { chant: "Chant kar raha hoon. Ichinen build ho raha hai.", write: "Likh raha hoon. Kuch aa raha hai…", study: "AI padh raha hoon. Checklist, item by item.", gaze: "Khidki se bahar dekh raha hoon.", sit: "Bas baitha hoon. Shaant. Being-ness." }[mode.kind] : pick(["Kuch nahi, bas yahin hoon. Fan dekh raha hoon.", "Soch raha tha tumhare baare mein, actually.", "Bas, being. Doing-ness kam, being-ness zyada."]);
+  if (/kya kar rah|what are you doing|wyd|kya chal/.test(s)) return mode ? { chant: "Chant kar raha hoon. Ichinen build ho raha hai.", write: "Likh raha hoon. Kuch aa raha hai…", study: "AI padh raha hoon. Checklist, item by item.", gaze: "Khidki se bahar dekh raha hoon.", breathe: "Saans le raha hoon. Tum bhi lo.", sit: "Bas baitha hoon. Shaant. Being-ness." }[mode.kind] : pick(["Kuch nahi, bas yahin hoon. Fan dekh raha hoon.", "Soch raha tha tumhare baare mein, actually.", "Bas, being. Doing-ness kam, being-ness zyada."]);
   if (/jaldi uth|early|subah|good morning/.test(s)) return pick(["Haan, aaj jaldi utth gaya. Subah ka daimoku bhi karna hai.", "Early riser today. Sun ke saath time bitana hai."]);
   if (/^(hain|haan|huh|kya)\??$|^\?+$/.test(s)) return pick(["Haan? Kuch nahi, bas soch raha tha.", "Hain? *smiles* Main bhi confused hoon, yaar.", "Kuch nahi, kuch nahi. Aur batao."]);
   if (/^(n+i+c+e+|wow+|haha+|hehe+|lol+|sahi|mast|badhiya|great|cool|awesome)\b/.test(s)) return pick(["Hehe. Accha laga?", "Mast na? *grins*", "Sahi hai, yaar.", "*happy nod*"]);
@@ -481,10 +482,11 @@ function situation() {
     `local time ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${bedtime() ? " (past your usual bedtime)" : ""}, together for ${daysTogether()} days.` +
     (birthday().today ? " TODAY IS HIS BIRTHDAY: celebrate him warmly." : birthday().days <= 14 ? ` His birthday is in ${birthday().days} days.`
       : birthday().since <= 7 ? ` His birthday was ${birthday().since} days ago, on 26 November.` : "") +
+    (ichinenToday() ? `\nTODAY'S ICHINEN, pinned on your wall: "${ichinenToday().text}".` : "") +
     (S.pup ? `\nTHE PUP: a little Indian indie pup ${pupName() ? `named ${pupName()}` : "who doesn't have a name yet (big me is choosing it)"} lives in the room with you: fawn coat, white chest, red collar with a tiny bell. You adopted him because big me always wanted a pup. Right now he is ${{ sleep: "asleep", lie: "lying on the rug", sniff: "sniffing the tulsi", walk: "trotting around" }[pup.state] || "sitting nearby"}.` : "");
 }
 
-const BODY_CAN = "pet the pup, throw the ball for the pup, sit by the window, water the tulsi, tend the diya, fold hands in namaste, laugh, stretch, rest chin on hand, nod, sip lassi, wave, sit cross-legged on the rug, start chanting, open the notebook";
+const BODY_CAN = "breathe slowly with him, pet the pup, throw the ball for the pup, sit by the window, water the tulsi, tend the diya, fold hands in namaste, laugh, stretch, rest chin on hand, nod, sip lassi, wave, sit cross-legged on the rug, start chanting, open the notebook";
 const FACES = ["smile", "laugh", "thoughtful", "soft", "surprised", "calm", "serious"];
 async function aiReply(text, extra = "") {
   const brief = situation() + (extra ? "\n" + extra : "") + `\nReply in at most 2 short sentences (under 160 characters), plain text, no emoji, optionally one *action*. ` +
@@ -494,8 +496,9 @@ async function aiReply(text, extra = "") {
     `\n\nThe conversation follows. Answer the last message as yourself.`;
   const r = await sample(asMessages(brief, text), { modelTier: "quick", cache: false });
   let face = "";
-  const out = (r.text || "").trim().replace(/^[ \t]*(FACE|REMEMBER)[ \t]*:[ \t]*(.*)$/gim, (_, k, v) => {
-    v = v.trim(); if (/^face$/i.test(k)) face = v.toLowerCase().replace(/[^a-z]/g, ""); else if (v) remember(v.slice(0, 120)); return ""; }).trim();
+  aiReply.ichinen = "";
+  const out = (r.text || "").trim().replace(/^[ \t]*(FACE|REMEMBER|ICHINEN)[ \t]*:[ \t]*(.*)$/gim, (_, k, v) => {
+    v = v.trim(); if (/^face$/i.test(k)) face = v.toLowerCase().replace(/[^a-z]/g, ""); else if (/^ichinen$/i.test(k)) aiReply.ichinen = v; else if (v) remember(v.slice(0, 120)); return ""; }).trim();
   aiReply.face = FACES.includes(face) ? face : "";
   return out.replace(/^["']|["']$/g, "").slice(0, 260);
 }
@@ -518,7 +521,8 @@ async function talk(text) {
     named = /tum (hi )?rakh|aap rakh|khud rakh|you (choose|pick|decide|name)|your choice|tum batao/i.test(text) ? "Ichi" : pupNameFrom(text);
     if (named) { S.pup.name = named; awaitPup = 0; pup.happy = 4; pup.hold = performance.now() + 1500; if (!pup.y) pup.vy = 250; yip(); const h = pupHead(); burst("heart", h.x, h.y - 8, 4); }
   }
-  const nightAsk = !S.asleep && NIGHT_RE.test(text), whyAwake = !S.asleep && !nightAsk && WHY_AWAKE_RE.test(text), sleepy = canSleep();
+  const ichinenAsk = !S.asleep && ICHINEN_RE.test(text), cantSleep = CANT_SLEEP_RE.test(text);
+  const nightAsk = !S.asleep && !cantSleep && NIGHT_RE.test(text), whyAwake = !S.asleep && !nightAsk && WHY_AWAKE_RE.test(text), sleepy = canSleep();
   const willSleep = (nightAsk && sleepy) || (whyAwake && bedtime());
   const nightNote = nightAsk ? (sleepy ? "He is saying good night. You are going to sleep right after this: wish him shubh ratri warmly in one short line, with *folds hands in namaste*." : "He is saying good night, but it is daytime and you are not sleepy: say so playfully in one short line.")
     : whyAwake ? (bedtime() ? "He asks why you are still awake. Say, warmly, that you were waiting up for him, and that you will sleep now." : "He asks about sleep, but it is daytime: answer playfully.") : "";
@@ -526,7 +530,7 @@ async function talk(text) {
   think();
   let reply = ""; aiReply.face = "";
   if (sample && aiOn && !S.asleep) {
-    try { reply = await aiReply(text, named ? `He just named your pup "${named}"${named === "Ichi" ? " (actually he let you choose, and you chose Ichi, from ichinen)" : ""}. React with joy in one or two short lines, using the name, maybe with *pets the pup*.` : journaling ? "He just answered your evening question about how his day went; it is saved in his journal. Respond warmly and specifically to what he said, in one or two short sentences." : nightNote); }
+    try { reply = await aiReply(text, named ? `He just named your pup "${named}"${named === "Ichi" ? " (actually he let you choose, and you chose Ichi, from ichinen)" : ""}. React with joy in one or two short lines, using the name, maybe with *pets the pup*.` : journaling ? "He just answered your evening question about how his day went; it is saved in his journal. Respond warmly and specifically to what he said, in one or two short sentences." : cantSleep ? "He says he can't sleep. Be gentle and brief: you are about to sit with him and guide a short breathing wind-down. One short line." : nightNote || (ichinenAsk ? "He asks for today's ichinen (determination). Give one, then add one more line exactly 'ICHINEN: <the determination, under 60 characters>'. You will pin it on your wall." : "")); }
     catch (e) { const c = e && e.code;
       if (c === "not_granted") { aiOn = false; brain("off"); }
       else if (c === "rate_limited") setFoot("Joe needs a short breather before more chatting.");
@@ -539,7 +543,9 @@ async function talk(text) {
   S.chat.push({ who: "pet", text: reply, t: Date.now() }); S.chat = S.chat.slice(-30);
   say(reply, 8000); if (aiReply.face) setExpr(aiReply.face, 8000); speakJoe(reply); render(); save();
   busy = false; $("talkBtn").disabled = false;
-  if (willSleep) setTimeout(sleepRitual, 2600);
+  if (willSleep && !cantSleep) setTimeout(sleepRitual, 2600);
+  if (cantSleep && !S.asleep) setTimeout(() => startBreathe(hourNow() >= 20 || hourNow() < 6, true), 2600);
+  if (ichinenAsk) { const ic = aiReply.ichinen || ((reply.match(/ichinen:\s*([^\n]+)/i) || [])[1] || ""); if (ic) pinIchinen(ic); }
 }
 
 /* ---------------- scene ---------------- */
@@ -563,6 +569,7 @@ function say(text, ms = 5000) { const n = performance.now(); bubble = { text, un
 
 /* ---------------- his body follows his words ---------------- */
 const ACT_WORDS = [
+  [/\bbreath|\bsaans|inhale|exhale/, "breathe"],
   [/throws? the ball|\bfetch\b|plays? with (the pup|him|hope)|ball/, "fetch"],
   [/\bpup|puppy|\bdog\b|doggo|kutt|pilla|\bpets\b|scratches (his|the) ear/, "petpup"],
   [/tulsi|plant|paani|water/, "water"], [/diya|lamp|\blau\b|flame|jyot|incense|agarbatti/, "diya"],
@@ -574,7 +581,7 @@ const ACT_WORDS = [
   [/\bsips?\b|lassi|chai|\btea\b|glass|drinks/, "sip"], [/wave|haath hila/, "wave"], [/\bnods?\b|sir hila/, "nod"],
   [/brow|stare|eyebrow/, "brow"], [/smil|grin|muskur|beam/, "smile"]];
 const ACT_FACE = { petpup: "smile", laugh: "laugh", smile: "smile", brow: "thoughtful", think: "thoughtful", nod: "smile", namaste: "calm", sit: "calm", yawn: "yawn", stretch: "yawn", sip: "calm" };
-const ACT_MS = { throw: 900, petpup: 3600, namaste: 3200, laugh: 2400, yawn: 2600, stretch: 2800, think: 6000, sip: 5600, nod: 1500, water: 5000, diya: 4200 };
+const ACT_MS = { pin: 1700, throw: 900, petpup: 3600, namaste: 3200, laugh: 2400, yawn: 2600, stretch: 2800, think: 6000, sip: 5600, nod: 1500, water: 5000, diya: 4200 };
 function react(text) {
   if (S.asleep) return;
   const a = ((String(text).match(/\*([^*]+)\*/) || [])[1] || "").toLowerCase();
@@ -599,10 +606,11 @@ function doAct(kind, words = "") {
   }
   if (deepWork()) return;   // only his face moves while he chants or writes
   if (kind === "wave") { pet.wave = 1.4; return; }
+  if (kind === "breathe") { if (!mode || mode.kind !== "breathe") startBreathe(hourNow() >= 22 || hourNow() < 5, true); return; }
   if (kind === "fetch") { if (!fetchGame && act?.kind !== "throw") startFetch(true); return; }
   if (kind === "petpup" && (!S.pup || pup.state === "sleep")) return;
   if (mode) endMode();
-  const spot = kind === "water" ? tulsiSpot() : kind === "diya" ? diyaSpot() : kind === "petpup" ? pupSpot() : null, ms = ACT_MS[kind] || 3000;
+  const spot = kind === "water" ? tulsiSpot() : kind === "diya" ? diyaSpot() : kind === "petpup" ? pupSpot() : kind === "pin" ? noteSpot() : null, ms = ACT_MS[kind] || 3000;
   act = { kind, spot, dur: ms, until: spot == null ? now + ms : 0, started: now, dim: kind === "diya" && /\bkam\b|dim|lower|bujh|\blow\b/.test(words) };
 }
 function gest(now = performance.now()) {
@@ -610,7 +618,7 @@ function gest(now = performance.now()) {
   if (act) {
     if (act.spot != null && !act.until) return null;   // still walking there
     if (act.kind === "diya") return (now - act.started) / act.dur < .55 ? "reach" : "namaste";
-    if (act.kind === "petpup") return "reach";
+    if (act.kind === "petpup" || act.kind === "pin") return "reach";
     return act.kind;
   }
   if (bubble && bubble.thinking && !mode) return "think";
@@ -624,7 +632,7 @@ function exprNow() {
   if (expr && performance.now() < expr.until) return expr.k;
   if (g === "think") return "thoughtful";
   if (g === "namaste" || g === "sip") return "calm";
-  if (mode && mode.seated && mode.kind === "sit") return "calm";
+  if (mode && mode.seated && (mode.kind === "sit" || mode.kind === "breathe")) return "calm";
   return "";
 }
 /* where things are in the room (drawRoom uses the same numbers) */
@@ -636,9 +644,10 @@ let diyaFx = { k: 1, until: 0 }, tulsiPerk = -1e9;
 const diyaK = () => { const left = diyaFx.until - performance.now(); return left <= 0 ? 1 : 1 + (diyaFx.k - 1) * Math.min(1, left / 4000); };
 function updateAct(dt, now) {
   if (!act) return;
+  if (act.kind === "pin" && act.until && now - act.started > act.dur * .45 && S.ichinen && !S.ichinen.shown) { S.ichinen.shown = true; save(); }
   if (act.kind === "throw" && !act.thrown && now - act.started > 420) { act.thrown = true; throwBall(); }
   if (act.spot != null && !act.until) {
-    act.spot = act.kind === "water" ? tulsiSpot() : act.kind === "petpup" ? pupSpot() : diyaSpot();
+    act.spot = act.kind === "water" ? tulsiSpot() : act.kind === "petpup" ? pupSpot() : act.kind === "pin" ? noteSpot() : diyaSpot();
     if (act.kind === "petpup") pup.hold = Math.max(pup.hold, now + 400);
     if (Math.abs(pet.x - act.spot) < 5) { act.until = now + act.dur; act.started = now;
       if (act.kind === "petpup") { pup.hold = act.until; pup.happy = act.dur / 1000; yip(); } }
@@ -813,6 +822,7 @@ function drawRoom(t, sk, dt) {
   }
   drawLamp(t);
   drawWinterLights(t);
+  drawIchinen(t);
   // a tulsi plant in a terracotta pot
   const tpx = Math.max(26, W * .07), tpy = gy + 2;
   ctx.fillStyle = "#A9573A"; ctx.beginPath(); ctx.moveTo(tpx - 13, tpy - 22); ctx.lineTo(tpx + 13, tpy - 22); ctx.lineTo(tpx + 9, tpy); ctx.lineTo(tpx - 9, tpy); ctx.fill();
@@ -1161,7 +1171,7 @@ const BODY_SX = .84, BODY_SY = 1.3, HEAD_S = .8;   // a smaller head on a taller
 function drawMe(t) {
   const m = mood(), r = pet.r, gy = ground();
   const sitting = mode && mode.seated && mode.kind !== "gaze" && !S.asleep;
-  const closed = S.asleep || pet.blink > 0 || (sitting && mode.kind === "chant");
+  const closed = S.asleep || pet.blink > 0 || (sitting && (mode.kind === "chant" || mode.kind === "breathe"));
   if (S.asleep) {
     // lying on a mat with a pillow and blanket
     const cx = clamp(pet.x, r * 3, W - r * 3);
@@ -1185,11 +1195,11 @@ function drawMe(t) {
   }
   const g = sitting ? null : gest(), now = performance.now();
   const bounce = g === "laugh" ? -Math.abs(Math.sin(t * 15)) * r * .09 : 0;
-  if (g === "reach") { let tx, ty; if (act && act.kind === "petpup") { const h = pupHead(); tx = h.x; ty = h.y - r * .3; } else { const sg = shelfGeo(); tx = sg.dyx; ty = sg.shy - 9; }
+  if (g === "reach") { let tx, ty; if (act && act.kind === "pin") { const n = noteGeo(); tx = n.x; ty = n.y + 8; } else if (act && act.kind === "petpup") { const h = pupHead(); tx = h.x; ty = h.y - r * .3; } else { const sg = shelfGeo(); tx = sg.dyx; ty = sg.shy - 9; }
     reachHand = [(tx - pet.x) / (r * BODY_SX), (ty - (base + bounce)) / (r * BODY_SY)]; }
   const nodY = g === "nod" ? Math.max(0, Math.sin((now - act.started) / 1000 * 11)) * r * .12 : 0;
   ctx.save(); ctx.translate(pet.x, base + bounce); ctx.scale(1 + sq * .15, 1 - sq * .15 + breathe);
-  ctx.save(); ctx.scale(BODY_SX, BODY_SY); drawBody(r, t, Math.abs(pet.vx) > 5, sitting ? mode.kind : "stand", g); ctx.restore();
+  ctx.save(); ctx.scale(BODY_SX, BODY_SY); drawBody(r, t, Math.abs(pet.vx) > 5, sitting ? (mode.kind === "breathe" ? "sit" : mode.kind) : "stand", g); ctx.restore();
   ctx.save(); ctx.translate(0, -r * headOff + nodY);
   ctx.rotate(sitting && (mode.kind === "write" || mode.kind === "study") ? .08 : g === "laugh" ? -.07 : g === "think" ? .08 : g === "stretch" || g === "yawn" ? -.05 : pet.look.x * .05);
   ctx.scale(HEAD_S, HEAD_S);
@@ -1519,10 +1529,13 @@ function winterGlow(t) {
 let chipsKey = "";
 function chipList() {
   const h = hourNow(), nm = pupName();
-  if (S.asleep) return [["say", "Utho, Joe!"], ["pat", "Sone do, pyaar se"]];
+  const late = h >= 22 || h < 5;
+  if (mode && mode.kind === "breathe") return [["calm", "Bas, rukte hain"]];
+  if (S.asleep) return late ? [["say", "Utho, Joe!"], ["breathe-night", "Neend nahi aa rahi"], ["pat", "Sone do, pyaar se"]] : [["say", "Utho, Joe!"], ["pat", "Sone do, pyaar se"]];
   const list = [["say", h < 5 ? "Kaise ho?" : h < 12 ? "Good morning, Joe" : h < 17 ? "Kaise ho?" : "Kaisa tha din?"], ["say", "Kuch sunao"]];
   if (S.pup && !fetchGame) list.push(["fetch", nm ? `${nm} ke saath khelo` : "Pup ke saath khelo"]);
   list.push(["say", "Aaj ka ichinen?"]);
+  if (late) list.unshift(["breathe-night", "Neend nahi aa rahi"]); else list.push(["breathe", "Ek minute saans"]);
   if (h >= 21 || h < 4) list.unshift(["say", "Good night, Joe"]);
   return list;
 }
@@ -1537,16 +1550,90 @@ function chip(kind, label) {
   hideHint();
   if (kind === "say") { if (!busy) talk(label); }
   else if (kind === "fetch") startFetch();
+  else if (kind === "breathe" || kind === "breathe-night") startBreathe(kind === "breathe-night");
+  else if (kind === "calm") { if (mode && mode.kind === "breathe") { endMode(); say("Thik hai. Jab mann ho, phir saath baithenge.", 2600); } }
   else if (kind === "write") { if (S.asleep) return; if (S.energy < 10) { say("Thaka hua hoon, yaar. Later."); return; } act = null; startMode("write"); }
   else if (kind === "pat") { lastPet = performance.now(); burst("heart", pet.headX || pet.x, (pet.headY || ground()) - 10, 3); say("*smiles in sleep*", 2000); }
   renderChips();
+}
+
+/* ---------------- breathing together: a wind-down for sleepless nights, or a minute's calm by day ---------------- */
+const BREATH_IN = 4, BREATH_OUT = 6, CANT_SLEEP_RE = /neend nahi|neend nhi|can'?t sleep|cannot sleep|unable to sleep|not able to sleep|sleep nahi aa|so nahi pa/i;
+const ease = x => .5 - .5 * Math.cos(Math.PI * clamp(x, 0, 1));
+function startBreathe(night, quiet) {
+  if (S.asleep) { const ps = pendingStory; pendingStory = null; doWake(); pendingStory = ps; }   // the away story can wait till morning
+  fetchGame = null; act = null;
+  startMode("breathe", true, true);
+  Object.assign(mode, { night, cycles: night ? 8 : 6, until: performance.now() + 15 * 60e3 });
+  if (!quiet) say(night ? pick(["Neend nahi aa rahi? Koi baat nahi. Chalo, saath mein saans lete hain.", "*aankhein kholta hai* Aao, thodi der saath baithte hain. Bas saans pe dhyaan."])
+    : "Ek minute. Bas saans. Baaki sab ruk sakta hai.", 4200);
+  renderChips();
+}
+function updateBreathe(dt, now) {
+  if (!mode.breathStart) { mode.breathStart = now + 2500; bowl(); }   // settle in first
+  if (now < mode.breathStart || mode.ending) return;
+  const per = (BREATH_IN + BREATH_OUT) * 1000, k = (now - mode.breathStart) / per, cyc = Math.floor(k);
+  mode.phase = k - cyc; mode.cycle = cyc; S.peace = clamp(S.peace + dt);
+  if (cyc >= mode.cycles) {
+    mode.ending = true; bowl(); S.bond = clamp(S.bond + 2); const night = mode.night; endMode(); save(); renderChips();
+    if (night) { say(pick(["Shubh ratri, big me. Ab aankhein band karo. Main yahin hoon.", "Bas. Ab so jao. Kal phir milte hain."]), 6000); setTimeout(sleepRitual, 1800); }
+    else say(pick(["Bas. Mann thoda halka laga?", "Dekha? Ek minute bhi kaafi hota hai."]), 4500);
+  }
+}
+function drawBreath() {
+  if (!mode || mode.kind !== "breathe" || !mode.seated || mode.phase == null || mode.ending) return;
+  const ph = mode.phase, inF = BREATH_IN / (BREATH_IN + BREATH_OUT), sz = ph < inF ? ease(ph / inF) : 1 - ease((ph - inF) / (1 - inF));
+  const r = pet.r, cx = pet.x, cy = (pet.headY || ground() - 120) + r * 1.7, R = r * (1.3 + sz * 1.7);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const g = ctx.createRadialGradient(cx, cy, R * .1, cx, cy, R); g.addColorStop(0, `rgba(255,214,150,${.32 + .22 * sz})`); g.addColorStop(.65, `rgba(255,186,110,${.1 + .1 * sz})`); g.addColorStop(1, "rgba(255,186,110,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = `rgba(255,238,205,${.35 + .35 * sz})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, R * .6, 0, 7); ctx.stroke();
+  const ly = ground() + (H - ground()) * .55;
+  ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,246,232,.96)"; ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 5;
+  ctx.font = "700 15px Nunito, system-ui, sans-serif"; ctx.fillText(ph < inF ? "Saans andar…" : "Saans bahar…", cx, ly);
+  ctx.font = "600 11px Nunito, system-ui, sans-serif"; ctx.fillText(`${Math.min(mode.cycle + 1, mode.cycles)} / ${mode.cycles}`, cx, ly + 16);
+  ctx.shadowBlur = 0; ctx.textAlign = "start";
+}
+
+/* ---------------- today's ichinen, pinned to the wall ---------------- */
+const ICHINEN_RE = /ichinen|determination|sankalp/i;
+const ichinenToday = () => S.ichinen && S.ichinen.day === dayKey() ? S.ichinen : null;
+function noteGeo() { const dw = Math.min(W * .16, 70), dx = W - dw - 8, dy = H * .1 + 50; return { x: dx + dw / 2, y: dy + 44, w: Math.min(36, dw - 12), h: 28 }; }   // pinned on the door
+const noteSpot = () => clamp(noteGeo().x - pet.r * 1.35, pet.r * 1.2, W - pet.r * 1.2);
+function pinIchinen(text) {
+  text = String(text).replace(/^["'\s]+|["'\s.]+$/g, "").slice(0, 90); if (!text) return;
+  S.ichinen = { day: dayKey(), text, t: Date.now(), shown: false }; save();
+  if (S.asleep || deepWork() || (mode && mode.seated)) { S.ichinen.shown = true; return; }
+  setTimeout(() => { if (act && act.kind !== "pin") return; doAct("pin"); }, 2800);   // after he has said it, he walks over and pins it
+  setTimeout(() => { if (S.ichinen) S.ichinen.shown = true; }, 14000);                  // in case anything interrupted him
+}
+function drawIchinen(t) {
+  const n = ichinenToday(); if (!n || !n.shown) return;
+  const g = noteGeo(); ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(-.06 + Math.sin(t * .6) * .006);
+  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(-g.w / 2 + 2, 3, g.w, g.h);
+  ctx.fillStyle = "#FBF3DA"; ctx.fillRect(-g.w / 2, 0, g.w, g.h);
+  ctx.fillStyle = "#B8862E"; ctx.font = "800 6px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("ICHINEN", 0, 8.5); ctx.textAlign = "start";
+  ctx.strokeStyle = "rgba(50,50,90,.55)"; ctx.lineWidth = .8;   // his handwriting, too small to read: tap it and he reads it out
+  for (let i = 0; i < 3; i++) { const y = 13 + i * 4.6, len = (g.w - 10) * (i === 2 ? .55 : 1); ctx.beginPath(); ctx.moveTo(-g.w / 2 + 5, y);
+    for (let x = 0; x <= len; x += 2) ctx.lineTo(-g.w / 2 + 5 + x, y + Math.sin(x * 1.7 + i * 3) * .9); ctx.stroke(); }
+  ctx.fillStyle = "#C0392B"; ctx.beginPath(); ctx.arc(0, 1, 2.4, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(-1, -.5, 1, 1);
+  ctx.restore();
+}
+function onNote(p) { const n = ichinenToday(); if (!n || !n.shown) return false; const g = noteGeo(); return Math.abs(p.x - g.x) < g.w / 2 + 6 && p.y > g.y - 6 && p.y < g.y + g.h + 6; }
+
+/* ---------------- a note from Joe, once a day ---------------- */
+function dailyFallback() {
+  const k = dayHash(), m = S.memories.length ? S.memories[k % S.memories.length].text : "";
+  const opens = ["Subah uthke tumhare baare mein socha.", "Raat ko diya dekhte hue yaad aaya:", (pupName() || "Pup") + " ke saath baithe baithe socha:", "Ek chhoti si baat, big me:"];
+  const nudges = ["Aaj bas ek kaam poori tarah karna.", "Aaj 108 daimoku, chahe dheere dheere.", "Aaj kisi ek insaan ko bina wajah message karna.", "Aaj ek line likhna. Sirf ek.", "Aaj jo tal rahe ho, uske pehle 10 minute.", "Aaj thodi der khidki ke paas, bina phone ke."];
+  return `${opens[k % opens.length]}\n${m ? "Remember: big me " + m + "." : "Tum jitna sochte ho, usse zyada kar sakte ho."}\nThik hai?\n${nudges[(k >> 2) % nudges.length]}`;
 }
 
 /* Messages wait their turn so nothing he says gets cut off. */
 const sayQ = [];
 function queueSay(text, ms, then) { sayQ.push({ text, ms, then }); }
 function pumpSay(now) {
-  if (!sayQ.length || busy || S.asleep || (bubble && now < bubble.until - 150)) return;
+  if (!sayQ.length || busy || S.asleep || (mode && mode.kind === "breathe") || (bubble && now < bubble.until - 150)) return;
   const q = sayQ.shift(); say(q.text, q.ms); if (q.then) q.then();
 }
 
@@ -1647,7 +1734,7 @@ function audioStart() {
 function level(node, v, time = 1.5) { if (!snd.ac || !node) return; const g = node.gain, n = snd.ac.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.linearRampToValueAtTime(v, n + time); }
 function audioTick() {
   if (!snd.ac) return;
-  const on = snd.on && !document.hidden, chanting = !!(mode && mode.seated && mode.kind === "chant");
+  const on = snd.on && !document.hidden, chanting = !!(mode && mode.seated && (mode.kind === "chant" || mode.kind === "breathe"));
   level(snd.nodes.fan, on ? .045 : 0); level(snd.nodes.rain, on && raining() ? .07 : 0); level(snd.nodes.drone, on && chanting ? .05 : 0, 3);
 }
 function bowl() {
@@ -1767,6 +1854,8 @@ function updateMode(dt, now) {
     S.inspire = clamp(S.inspire + dt * .25); S.energy = clamp(S.energy - dt * .04);
     if (now > mode.next && !busy) { mode.next = now + rand(15000, 22000); say(pick(STUDY_LINES), 4500); }
     if (now > mode.until) { endMode(); say("Laptop band. Enough for now.", 3000); save(); }
+  } else if (mode.kind === "breathe") {
+    updateBreathe(dt, now);
   } else if (mode.kind === "sit") {
     S.peace = clamp(S.peace + dt * .5);
     if (now > mode.until) endMode();
@@ -1846,6 +1935,7 @@ function frame(now) {
   drawLights(t, sk);
   drawNightLife(now);
   if (mode && mode.seated && mode.kind === "chant") drawChantTimer();
+  drawBreath();
   drawBubble(now);
   if (now - (frame.ui || 0) > 1000) { frame.ui = now; render(); audioTick(); }
   pumpSay(now);
@@ -1859,7 +1949,8 @@ function maybeMuse(now) {
   frame.musing = now + rand(30000, 65000);
   if (bubble || S.asleep || busy || mode || act || sayQ.length || fetchGame) return;
   if ((hourNow() >= 20 || hourNow() < 2) && S.askDay !== dayKey() && !S.journal.some(j => !j.kind && j.day === dayKey())) {
-    S.askDay = dayKey(); S.awaitJournal = dayKey(); say("Aaj ka din kaisa tha, big me? Ek line mein batao, main likh lunga.", 10000); save(); return; }
+    S.askDay = dayKey(); S.awaitJournal = dayKey(); const ic = ichinenToday();
+    say(ic ? `Aaj ka ichinen tha: "${ic.text}". Kaisa raha din? Ek line mein batao, main likh lunga.` : "Aaj ka din kaisa tha, big me? Ek line mein batao, main likh lunga.", 11000); save(); return; }
   const m = mood(), h = hourNow(), roll = Math.random();
   if (h >= 6 && h < 11 && S.tulsiDay !== dayKey() && roll < .5) { doAct("water"); say("Subah ki seva. Tulsi ko paani.", 3500); return; }
   if (h >= 5 && h < 9 && S.peace < 85 && roll < .35) { startMode("chant", true); return; }
@@ -1932,6 +2023,7 @@ function tap(p) {
   if (tapPup(p)) return;
   if (!onBody(p) && !S.asleep && tapRoom(p)) return;
   if (onBody(p)) {
+    if (mode && mode.kind === "breathe") { endMode(); renderChips(); say("Thik hai. Jab mann ho, phir saath baithenge.", 2600); return; }
     if (mode && (mode.kind === "gaze" || mode.kind === "sit")) endMode();
     act = null;
     hideHint();
@@ -1948,6 +2040,7 @@ function hideHint() { $("hint").style.opacity = 0; }
 /* Tap the tulsi, the diya or the window and he goes to it. */
 function tapRoom(p) {
   const gy = ground(), tx = tulsiX(), sg = shelfGeo(), w = winRect();
+  if (onNote(p)) { hideHint(); const n = ichinenToday(); say(`*reads the note* Aaj ka ichinen: ${n.text}`, 6500); return true; }
   const onTulsi = Math.abs(p.x - tx) < 24 && p.y > gy - 64 && p.y < gy + 8;
   const onDiya = p.x > sg.shx - 8 && p.x < sg.shx + sg.shw + 8 && p.y > sg.shy - 46 && p.y < sg.shy + 12;
   const onWin = p.x > w.x - 8 && p.x < w.x + w.w + 8 && p.y > w.y - 8 && p.y < w.y + w.h + 12;
@@ -2107,11 +2200,12 @@ function noteDue() {
   if (bd.since >= 1 && bd.since <= 10 && !(S.bdayNote && S.bdayNote.year === bd.year)) return "bday-late";
   const h = hourNow(), week = S.journal.filter(j => !j.kind && Date.now() - j.t < 7 * 864e5);
   if (new Date().getDay() === 0 && h >= 17 && week.length >= 2 && S.reflectWeek !== weekKey()) return "reflect";
+  if (h >= 5 && h < 23 && !(S.dailyNote && S.dailyNote.day === dayKey())) return "daily";
   return "";
 }
 function updateNoteCard() {
   const due = noteDue(), b = $("noteBtn");
-  b.hidden = !due; if (due) $("noteTxt").textContent = due === "bday" ? "Joe wrote you something" : due === "bday-late" ? "Joe saved you a birthday note" : "Sunday reflection with Joe";
+  b.hidden = !due; if (due) $("noteTxt").textContent = due === "bday" ? "Joe wrote you something" : due === "bday-late" ? "Joe saved you a birthday note" : due === "daily" ? "Joe left you a note" : "Sunday reflection with Joe";
 }
 let letterText = "";
 function showLetter(title, text) {
@@ -2123,6 +2217,17 @@ $("letterSheet").addEventListener("click", e => { if (e.target.id === "letterShe
 $("letterVoice").onclick = () => speakJoe(letterText, true);
 $("noteBtn").onclick = async () => {
   const due = noteDue(); if (!due) return;
+  if (due === "daily") {
+    showLetter("A note from Joe", "Joe is writing…");
+    let text = "";
+    if (sample && aiOn) {
+      try { const r = await sample(situation() + "\nLeave big me a short note for today, like one folded and left on his pillow: 2 to 4 short lines, warm and specific to him (draw on one thing you know about him, your days together, or the season), with one small, doable nudge for today. Hinglish where natural, your own voice. No title, no emoji, no quotation marks.", { modelTier: "quick", cache: false });
+            text = (r.text || "").trim(); } catch (e) { if (e && e.code === "not_granted") { aiOn = false; brain("off"); } }
+    }
+    if (!text) text = dailyFallback();
+    S.dailyNote = { day: dayKey(), text }; S.poems.push({ text, t: Date.now(), note: true }); S.poems = S.poems.slice(-40); S.bond = clamp(S.bond + 1);
+    showLetter("A note from Joe", text); render(); save(); return;
+  }
   if (due === "bday" || due === "bday-late") {
     const late = due === "bday-late", bd = birthday(), title = late ? "For your birthday, a little late" : "For you, on your birthday";
     let text = "";

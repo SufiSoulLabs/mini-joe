@@ -19,7 +19,7 @@ async function open(b, time, seed) {
   await p.click('#noteBtn', { force: true }); await p.clock.runFor(800);
   console.log('letter:', JSON.stringify(await p.$eval('#letterText', e => e.textContent)));
   await p.screenshot({ path: __dirname + '/out/f-letter.png' }); await p.click('#letterClose'); await p.clock.runFor(300);
-  console.log('card after:', await p.$eval('#noteBtn', e => !e.hidden), '| errors', p.errs); await p.close();
+  console.log('card after:', await p.$eval('#noteBtn', e => e.hidden ? '(none)' : e.textContent), '| errors', p.errs); await p.close();
   // 2) practice goal: set goal to 5, chant until reached
   const seed = JSON.stringify({ v: 2, seedV: 2, name: 'Joe', energy: 90, peace: 60, inspire: 60, bond: 30, born: Date.parse('2026-11-12'), last: Date.parse('2026-11-23T18:00:00'), chat: [], poems: [], memories: [], journal: [], profile: { food: 'x', drink: 'y', hobby: 'z', vibe: 'v', bed: 23, wake: 6 }, practice: { goal: 5, streak: 3, best: 3, lastGoalDay: new Date(Date.parse('2026-11-22T12:00:00')).toDateString() } });
   p = await open(b, '2026-11-23T18:10:00', seed);

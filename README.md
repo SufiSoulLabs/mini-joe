@@ -16,7 +16,11 @@ the lights are all drawn in code: there are no images.
 - **Acts out what he says.** An *action* in a reply (namaste, chin on hand, sipping lassi,
   watering the tulsi, sitting by the window) is what his body does, with matching expressions.
 - **Hope the pup.** Follows him around, naps on the rug, chases fireflies and plays fetch.
-- **Practice.** Chant mode counts daimoku towards a daily goal and keeps a streak.
+- **Practice.** Chant mode counts daimoku towards a daily goal and keeps a streak. Ask for today's
+  ichinen and he pins it on the door as a note, then asks about it in the evening.
+- **Sleepless nights.** "Neend nahi aa rahi" starts a gentle wind-down: he sits with you and a warm
+  light guides eight slow breaths, then he says good night. By day, "Ek minute saans" does one minute.
+- **A note each day.** A card, "Joe left you a note": a few lines written for you, kept in his notebook.
 - **Your days.** An evening check-in becomes a journal, with a Sunday reflection.
 - **Little rituals.** A birthday note, winter lights in December, a night lamp, rain at 4am.
 - **Voice.** Talk to him by voice and hear him speak, where Claude allows it.
@@ -25,7 +29,7 @@ the lights are all drawn in code: there are no images.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole Mini Joe page, exactly as published (version 23). |
+| `index.html` | The whole Mini Joe page, exactly as published (version 24). |
 | `tests/` | Browser tests that check his behaviour and take screenshots. |
 | `tests/fixture.json` | A clean sample save used by the tests (no chats or journal). |
 
@@ -54,6 +58,7 @@ node tests/night.js         # lamp and lights after dark, chanting with Hope
 node tests/features.js      # birthday, streaks, evening journal, Sunday reflection
 node tests/diya-reach.js    # the diya reach, frame by frame
 node tests/bedtime.js       # 3am returns, good night, the morning after, dozing off at bedtime
+node tests/moments.js       # the breathing wind-down, today's ichinen on the door, the daily note
 node tests/face.js          # high-resolution renders of his face (see crophead.py)
 ```
 

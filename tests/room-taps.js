@@ -18,7 +18,7 @@ async function run(b, label, ctxOpts, time, lastIso) {
   const at = (x, y) => p.mouse.click(g.x + x, g.y + y);
   const ls = () => p.evaluate(() => JSON.parse(localStorage.getItem('mini-me-v1')));
   const s0 = await ls(); console.log(label, 'asleep on return:', s0.asleep, 'energy', Math.round(s0.energy), 'peace', Math.round(s0.peace));
-  if (s0.asleep) { await p.click('#aSleep'); await p.clock.runFor(4500); console.log(label, 'after wake story:', (await ls()).chat.slice(-1)[0].text.slice(0, 80)); await p.clock.runFor(9000); }
+  if (s0.asleep) { await p.click('#aSleep'); await p.clock.runFor(4500); console.log(label, 'after wake story:', ((await ls()).chat.slice(-1)[0]?.text || '(Hope\'s introduction first)').slice(0, 80)); await p.clock.runFor(9000); }
   else await p.clock.runFor(16000);
   await at(Math.max(26, g.W * .07), gy - 30); await p.clock.runFor(6500);
   await p.screenshot({ path: `${__dirname}/out/${label}-tulsi.png` });
