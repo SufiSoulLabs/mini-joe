@@ -232,7 +232,7 @@ final class JoeBrain {
     /** Feet first, faster and faster, cape above him, and then the ground. */
     private void drop(float dt) {
         vy = Math.min(1500 * density, vy + 2400 * density * dt); y += vy * dt;
-        if (y >= floor) { y = floor; boolean hard = vy > 420 * density; vy = 0; squash = hard ? 1 : .4f; go(State.LAND, 2.1f, "land"); }
+        if (y >= floor) { y = floor; vy = 0; go(State.LAND, 2.4f, "land"); }
         else y = clampY(y);
     }
 
@@ -289,8 +289,8 @@ final class JoeBrain {
     private void pickFrame(float dt) {
         blinkIn -= dt; if (blinkFor > 0) blinkFor -= dt;
         if (blinkIn < 0) { blinkIn = rand(2, 5); blinkFor = .14f; }
-        if (state == State.CROUCH) { frame = anims.count("land") - 2; return; }
-        if (state == State.LAND) { frame = Math.min(anims.count("land") - 1, (int) (animTime * (animTime < .55f ? 11 : 6))); return; }
+        if (state == State.CROUCH) { frame = anims.count("land") - 1; return; }
+        if (state == State.LAND) { frame = Math.min(anims.count("land") - 1, (int) (animTime * anims.fps("land"))); return; }
         if (state == State.SLEEP) { play("sit"); frame = 1; return; }
         if (state == State.IDLE) {
             if (talkFor > 0) { play("talk"); frame = (int) (animTime * anims.fps("talk")) % anims.count("talk"); return; }

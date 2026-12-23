@@ -8,7 +8,7 @@ import org.junit.Test;
 
 public class JoeBrainTest {
     static final JoeBrain.Anims A = new JoeBrain.Anims() {
-        public int count(String a) { switch (a) { case "idle": return 5; case "walkl": case "walkr": case "sip": return 8; case "talk": case "wave": case "dangle": return 6; case "laugh": case "write": case "study": return 4; case "fly": case "drop": return 6; case "land": return 8; case "hover": case "hero": case "power": case "dashl": case "dashr": return 8; case "sit": return 2; default: return 1; } }
+        public int count(String a) { switch (a) { case "idle": return 5; case "walkl": case "walkr": case "sip": return 8; case "talk": case "wave": case "dangle": return 6; case "laugh": case "write": case "study": return 4; case "fly": case "drop": return 6; case "land": return 30; case "hover": case "hero": case "power": case "dashl": case "dashr": return 8; case "sit": return 2; default: return 1; } }
         public float fps(String a) { return count(a) > 2 ? 9 : 1; }
     };
     static JoeBrain joe(long seed) { JoeBrain b = new JoeBrain(A, new Random(seed)); b.bounds(0, 80, 1080, 2300, 120, 330, 3); b.appear(); return b; }

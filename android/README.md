@@ -24,6 +24,8 @@ On by default; switch it off in the app for ordinary Joe. His shawl becomes a ca
 straight up, levitates in the sky, drops back into a superhero landing, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
 of light. Let go of him in mid-air and he hovers; throw him and he glides.
 
+![The superhero landing](landing.gif)
+
 ## Playing with him
 
 - **Tap** him: he answers. **Double tap**: opens the full Mini Joe.
