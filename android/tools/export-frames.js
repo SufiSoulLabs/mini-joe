@@ -31,7 +31,7 @@ if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest
 `);
   swap(/  const seated = pose !== "stand", arms = [^\n]*\n/, `  const seated = pose !== "stand", arms = !seated && g && LIMBS[g];
   { const c = window.__p.cape || {}, len = c.len == null ? (seated ? 2.9 : .55) : c.len, w = c.w || 1.45, side = c.side || 0, f = c.f || 0, end = -r * len, wob = k => Math.sin(f + k) * r * .16;
-    ctx.save(); if (seated) ctx.translate(0, r * .72); const y1 = seated ? -r * 1.02 : end;
+    ctx.save(); if (seated) ctx.translate(0, r * .72); else if (window.__p.land != null) ctx.translate(0, r * .82); const y1 = seated ? -r * 1.02 : end;
     const g1 = ctx.createLinearGradient(0, -r * 3, 0, y1); g1.addColorStop(0, SHAWL_D); g1.addColorStop(1, SHAWL); ctx.fillStyle = g1;
     ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 2.92); ctx.quadraticCurveTo(-r * (w + .05) + side * r * .5, (y1 - r * 2.9) / 2, -r * w + side * r + wob(0), y1 + wob(1));
     for (let i = 0; i < 4; i++) { const a = -w + (i + .5) * w / 2, b = -w + (i + 1) * w / 2; ctx.quadraticCurveTo(a * r + side * r, y1 + r * .16 + wob(i + 1), b * r + side * r + (i === 3 ? wob(3) : 0), y1 + wob(i + 2)); }
@@ -41,8 +41,27 @@ if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest
 `);
   swap(/LIMBS\.yawn = LIMBS\.stretch;/, `LIMBS.yawn = LIMBS.stretch;
 LIMBS.fly = [[[-1.1, -2.85], [-1.28, -2.15], [-1.1, -1.55]], [[1.1, -2.85], [1.22, -3.8], [1.0, -5.2]]];
+LIMBS.land = [[[-1.1, -2.85], [-1.95, -2.98], [-2.8, -3.3]]];
+LIMBS.drop = [[[-1.1, -2.85], [-1.75, -2.75], [-2.0, -3.55]], [[1.1, -2.85], [1.75, -2.75], [2.0, -3.55]]];
 LIMBS.hero = [[[-1.1, -2.85], [-1.8, -2.25], [-1.0, -1.7]], [[1.1, -2.85], [1.8, -2.25], [1.0, -1.7]]];
 LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5, -2.05], [.62, -2.0]]];`);
+  // the landing: one knee and one fist on the ground, the other arm flung back, dust flying
+  swap(/  if \(!seated\) \{\n  \/\/ legs: loose pajama/, `  const KNEEL = window.__p.land != null, DROP = .82;
+  if (KNEEL) { const d = window.__p.land; if (d < 1) for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) { const q = i / 4, X = sd * r * (.9 + d * (1.3 + q * 1.5)), Y = -r * (.08 + Math.sin(q * 3 + .4) * d * .5), R = r * (.16 + .3 * d) * (1.1 - q * .5);
+      ctx.fillStyle = "rgba(222,208,182," + (.85 * (1 - d)).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(X, Y, R * 1.25, R * .8, 0, 0, 7); ctx.fill(); }
+    ctx.translate(0, r * DROP); }
+  if (KNEEL) {} else if (!seated) {
+  // legs: loose pajama`);
+  swap(/    if \(g === "namaste"\) drawPalms\(r\);/, `    if (g === "namaste") drawPalms(r);
+    if (g === "land") { const G = -r * DROP, leg = (pts, w) => { ctx.lineCap = ctx.lineJoin = "round"; for (const [c, k] of [["#CFC6B2", w + .07], [PAJAMA, w]]) { ctx.strokeStyle = c; ctx.lineWidth = r * k; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * r, G + q[1] * r) : ctx.moveTo(q[0] * r, G + q[1] * r)); ctx.stroke(); } };
+      leg([[.3, -.75], [.62, -.22], [1.25, -.16]], .4);
+      ctx.fillStyle = SKIN; ctx.beginPath(); ctx.ellipse(1.52 * r, G - r * .13, r * .2, r * .1, 0, 0, 7); ctx.fill();
+      leg([[-.35, -.95], [-1.12, -1.12], [-1.15, -.3]], .44);
+      ctx.fillStyle = SKIN; ctx.beginPath(); ctx.roundRect(-1.42 * r, G - r * .17, r * .5, r * .13, r * .06); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(-1.44 * r, G - r * .05, r * .54, r * .05);
+      limb(r, [1.1, -2.85], [1.5, -1.8], [.72, -1.0]); }`);
+  swap(/headOff = sitting \? 4\.01 : 4\.95;/, 'headOff = sitting ? 4.01 : window.__p.land != null ? 3.84 : 4.95;');
+  swap(/ctx\.save\(\); ctx\.translate\(pet\.x, base \+ bounce\);/, 'ctx.save(); ctx.translate(pet.x, base + bounce); if (window.__p.land != null) ctx.transform(1, 0, -.13, 1, 0, 0);');
+  swap(/pet\.look\.x \* \.05\);/, 'window.__p.land != null ? (window.__p.ly ? .16 : .04) : pet.look.x * .05);');
   swap(/const FRONT = \{ think: true, sip: true \};/, 'const FRONT = { think: true, sip: true, power: true };');
   swap(/function drawFront\(r, t, g\) \{/, `function drawFront(r, t, g) {
   if (g === "power") { const o = window.__p.orb, R = r * (.35 + .5 * o), y = -r * 2.02; ctx.save(); ctx.scale(1, BODY_SX / BODY_SY); const Y = y * BODY_SY / BODY_SX;
@@ -67,9 +86,11 @@ A.write = Array.from({ length: 4 }, (_, i) => ({ mode: 'write', ly: 1, ink: .3 +
 A.study = Array.from({ length: 4 }, (_, i) => ({ mode: 'study', ly: 1, t: i / 4 * TAU / 7 }));
 if (SUPER) {
   const cyc = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * TAU, i));
-  A.fly = cyc(6, f => ({ g: 'fly', expr: 'smile', ly: -1, cape: { len: -1.5, w: .95, f } }));
+  A.fly = cyc(6, f => ({ g: 'fly', expr: 'serious', ly: -1, cape: { len: -1.5, w: .95, f } }));
   A.hover = cyc(8, f => ({ g: 'hero', expr: 'smile', cape: { len: .1, w: 1.6, f, side: .25 * Math.sin(f) } }));
   A.hero = cyc(8, f => ({ g: 'hero', expr: 'serious', cape: { len: .4, w: 1.75, f, side: .35 } }));
+  A.drop = cyc(6, f => ({ g: 'drop', expr: 'serious', ly: 1, cape: { len: 5.5, w: 1.25, f } }));
+  A.land = [0, .2, .4, .6, .8, 1, 1, 1].map((d, i) => ({ g: 'land', land: d, expr: 'serious', ly: i < 6 ? 1 : 0, cape: { len: [3.9, 3.5, 2.9, 2.2, 1.5, .95, .84, .84][i], w: [1.7, 1.8, 1.9, 1.95, 1.95, 1.9, 1.85, 1.85][i], f: i } }));
   A.power = cyc(8, (f, i) => ({ g: 'power', expr: 'serious', orb: i < 6 ? i / 5 : 1 - (i - 5) * .12, cape: { len: .4, w: 1.7, f } }));
   A.dashl = cyc(8, f => ({ walk: 1, lx: -.9, expr: 'smile', t: f / 9, cape: { len: 1.2, w: 1.1, f, side: 1.5 } }));
   A.dashr = cyc(8, f => ({ walk: 1, lx: .9, expr: 'smile', t: f / 9, cape: { len: 1.2, w: 1.1, f, side: -1.5 } }));

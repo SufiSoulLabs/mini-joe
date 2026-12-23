@@ -247,7 +247,7 @@ public class JoeService extends Service {
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-        private String anim = "idle"; private int frame; private float squash, tilt, alpha = 1;
+        private String anim = "idle"; private int frame; private float squash, tilt, alpha = 1; private JoeSprites outfit = sprites;    // the pose and the clothes it belongs to always change together
         private float downX, downY, holdX, holdY; private boolean dragging, held; private VelocityTracker speed;
         private final Runnable longPress = () -> { held = true; asked = true; brain.toggleStay(); wake(); };
         private final Runnable singleTap = () -> { asked = true; brain.tap(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); wake(); };
@@ -255,10 +255,10 @@ public class JoeService extends Service {
 
         JoeView(Context c) { super(c); setContentDescription(getString(R.string.app_name)); }
 
-        void show(String a, int f, float sq, float ti, float al) { if (a.equals(anim) && f == frame && sq == squash && al == alpha && (ti == tilt || !a.equals("fly"))) return; anim = a; frame = f; squash = sq; tilt = ti; alpha = al; invalidate(); }
+        void show(String a, int f, float sq, float ti, float al) { if (outfit == sprites && a.equals(anim) && f == frame && sq == squash && al == alpha && (ti == tilt || !a.equals("fly"))) return; outfit = sprites; anim = a; frame = f; squash = sq; tilt = ti; alpha = al; invalidate(); }
 
         @Override protected void onDraw(Canvas c) {
-            Bitmap b = sprites.frame(anim, frame); float w = getWidth(), h = getHeight(), s = squash * .14f;
+            Bitmap b = outfit.frame(anim, frame); float w = getWidth(), h = getHeight(), s = squash * .14f;
             paint.setAlpha(Math.round(255 * alpha));
             if (anim.equals("fly")) { float bh = h / 1.06f, bw = bh * b.getWidth() / b.getHeight(); c.rotate(tilt, w / 2, h / 2); box.set((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2); }
             else box.set(0, h * s, w, h);

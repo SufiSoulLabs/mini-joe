@@ -4,7 +4,7 @@ import java.util.Random;
 
 /** What Joe is doing and where. Plain Java (no Android) so it can be tested off the phone. x,y are his feet, in pixels. */
 final class JoeBrain {
-    enum State { IDLE, WALK, GESTURE, SIT, SLEEP, HELD, FALL, FLOAT, FLY, HOVER, DASH }
+    enum State { IDLE, WALK, GESTURE, SIT, SLEEP, HELD, FALL, FLOAT, CROUCH, FLY, HOVER, DROP, LAND, DASH }
 
     interface Anims { int count(String anim); float fps(String anim); }
 
@@ -29,8 +29,8 @@ final class JoeBrain {
     private float stateLeft, animTime, blinkIn = 3, blinkFor, targetX, targetY, bob, talkFor, talkIn = 20, awakeFor;
     private float fromX, fromY, floatT, floatDur;
     private boolean floatDown;
-    private float growTo = 1, growFor, vanish, heading;
-    private int legs, sweeps;
+    private float growTo = 1, growFor, vanish;
+    private int sweeps;
 
     JoeBrain(Anims anims, Random rnd) { this.anims = anims; this.rnd = rnd; }
 
@@ -52,9 +52,9 @@ final class JoeBrain {
         if (on) startFly(); else if (y < floor) go(State.FALL, 0, "dangle"); else go(State.IDLE, 1, "idle");
     }
 
-    void appear() { x = clampX(left + (right - left) * (.25f + .5f * rnd.nextFloat())); y = clampY(top); vx = vy = 0; awakeFor = 600; if (superJoe) startFly(); else go(State.FALL, 0, "dangle"); }   // just let out: up for ten minutes, whatever the hour
+    void appear() { x = clampX(left + (right - left) * (.25f + .5f * rnd.nextFloat())); y = clampY(top); vx = vy = 0; awakeFor = 600; go(superJoe ? State.DROP : State.FALL, 0, superJoe ? "drop" : "dangle"); }   // just let out: up for ten minutes, whatever the hour
 
-    private boolean grounded() { return state != State.HELD && state != State.FALL && state != State.FLOAT && state != State.FLY && state != State.HOVER; }
+    private boolean grounded() { return state != State.HELD && state != State.FALL && state != State.FLOAT && state != State.FLY && state != State.HOVER && state != State.DROP; }
     private float clampX(float v) { float w = halfW * Math.max(1, grow); return Math.max(left + w, Math.min(right - w, v)); }
     private float clampY(float v) { return Math.max(Math.min(top + height * grow, floor), Math.min(floor, v)); }
     private float rand(float a, float b) { return a + rnd.nextFloat() * (b - a); }
@@ -71,20 +71,19 @@ final class JoeBrain {
         if (stay) { go(State.SIT, 1e9f, "sit"); return; }
         float max = 1600 * density;
         vx = Math.max(-max, Math.min(max, fvx)); vy = Math.max(-max, Math.min(max, fvy));
-        if (superJoe) {                                        // nobody drops Super Joe: throw him and he flies on, let go and he hovers
-            if (Math.hypot(vx, vy) > 500 * density) { heading = (float) Math.atan2(vy, vx); legs = 3; aim(); go(State.FLY, 0, "fly"); }
-            else go(State.HOVER, rand(2, 4), "hover");
+        if (superJoe) {                                        // nobody drops Super Joe: throw him and he glides, let go and he hangs in the air
+            float gx = vx, gy = vy; levitate(rand(4, 8), "hover"); vx = gx; vy = gy;
             return;
         }
         go(State.FALL, 0, "dangle");
     }
 
     void tap(int hour) {
-        if (state == State.HELD || state == State.FALL) return;
+        if (state == State.HELD || state == State.FALL || state == State.DROP) return;
         if (state == State.SLEEP) { saying = Lines.asleep(rnd); awakeFor = 300; return; }
         awakeFor = 300;
         saying = superJoe && rnd.nextInt(3) > 0 ? Lines.superTap(rnd) : Lines.tap(hour, rnd);
-        if (state == State.FLY) { go(State.HOVER, 4, "hover"); return; }
+        if (state == State.FLY || state == State.CROUCH || state == State.LAND) return;
         if (state == State.HOVER) { stateLeft = Math.max(stateLeft, 3); return; }
         if (state == State.FLOAT || stay) return;            // answers without getting up
         if (superJoe && rnd.nextInt(3) > 0) { power(); return; }
@@ -111,7 +110,8 @@ final class JoeBrain {
     /** How soon the next tick is worth drawing, in milliseconds: smooth when he moves, lazy when he is still. */
     int nextTick() {
         switch (state) {
-            case WALK: case FALL: case HELD: case FLOAT: case FLY: case HOVER: case DASH: return 16;
+            case WALK: case FALL: case HELD: case FLOAT: case FLY: case HOVER: case DROP: case DASH: return 16;
+            case CROUCH: case LAND: return squash > 0 ? 16 : 45;
             case SLEEP: return 700;
             default:
                 if (squash > 0 || vanish > 0 || grow != growTo) return 16;
@@ -139,8 +139,11 @@ final class JoeBrain {
             case HELD: break;
             case FALL: fall(step); break;
             case FLOAT: drift(step); break;
-            case FLY: fly(step); break;
-            case HOVER: bob += step; y = clampY(y + (float) Math.cos(bob * 2) * 7 * density * step); if (stateLeft < 0) { if (rnd.nextFloat() < .5f) startFly(); else land(); } break;
+            case CROUCH: if (stateLeft < 0) launch(); break;
+            case FLY: rise(step); break;
+            case HOVER: hang(step); break;
+            case DROP: drop(step); break;
+            case LAND: if (stateLeft < 0) go(State.GESTURE, 2, "hero"); break;
             case WALK: case DASH:
                 x = clampX(x + vx * step);
                 if ((vx < 0 && x <= targetX) || (vx > 0 && x >= targetX) || stateLeft < 0) { vx = 0; if (state == State.DASH && --sweeps > 0) dash(); else next(hour); }
@@ -190,29 +193,47 @@ final class JoeBrain {
 
     private void calm() { growTo = 1; growFor = 0; grow = alpha = 1; vanish = 0; }
 
-    /** Somewhere new to fly to, not too close. */
-    private void aim() {
-        for (int i = 0; i < 8; i++) {
-            targetX = clampX(rand(left, right)); targetY = clampY(rand(top + height, floor - height * .3f));
-            if (Math.hypot(targetX - x, targetY - y) > (right - left) * .45f) return;
-        }
+    /** Gathers himself on one knee, then goes. From mid-air he just goes. */
+    void startFly() {
+        vx = vy = 0;
+        if (y >= floor) go(State.CROUCH, .45f, "land"); else launch();
     }
-    void startFly() { heading = -(float) Math.PI / 2; legs = 2 + rnd.nextInt(4); aim(); go(State.FLY, 0, "fly"); }
-    private void land() { legs = 0; targetX = clampX(x + rand(-120, 120) * density); targetY = floor; heading = (float) Math.PI / 2; go(State.FLOAT, 0, "hover"); fromX = x; fromY = y; floatDown = true; floatT = 0; floatDur = Math.max(.7f, (floor - y) / (260 * density)); }
 
-    /** He steers like a bird, not a cursor: the nose turns towards the target, so the path comes out in arcs. */
-    private void fly(float dt) {
-        float want = (float) Math.atan2(targetY - y, targetX - x), d = want - heading;
-        while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-        float dist = (float) Math.hypot(targetX - x, targetY - y), turn = 3.4f * dt * (dist < 160 * density ? 2.2f : 1);
-        heading += Math.max(-turn, Math.min(turn, d));
-        float speed = Math.min(330, 150 + animTime * 260) * density;
-        x = clampX(x + (float) Math.cos(heading) * speed * dt); y = clampY(y + (float) Math.sin(heading) * speed * dt);
-        float t = (float) Math.toDegrees(heading) + 90; if (t > 180) t -= 360; if (t < -180) t += 360;
-        t = Math.max(-105, Math.min(105, t)); tilt += (t - tilt) * Math.min(1, dt * 9);
-        if (dist > 26 * density && animTime < 9) return;
-        if (animTime >= 9) legs = 0;                           // circling a spot he cannot reach: let it go
-        if (--legs > 0) { aim(); animTime = 1; } else go(State.HOVER, rand(1.5f, 6), "hover");
+    /** Straight up into the sky, a little to one side. */
+    private void launch() {
+        float sky = top + height, room = Math.max(0, floor - sky);
+        targetY = clampY(sky + room * rand(.02f, .3f)); if (y - targetY < room * .15f) targetY = clampY(sky);
+        targetX = clampX(x + rand(-.3f, .3f) * (right - left)); fromX = x; fromY = y; floatT = 0; tilt = 0;
+        floatDur = Math.max(.7f, (y - targetY) / (560 * density));
+        go(State.FLY, 0, "fly");
+    }
+
+    private void rise(float dt) {
+        floatT += dt; float k = Math.min(1, floatT / floatDur), e = 1 - (1 - k) * (1 - k) * (1 - k);     // bursts off the ground, eases into the sky
+        x = clampX(fromX + (targetX - fromX) * k); y = clampY(fromY + (targetY - fromY) * e);
+        float lean = Math.max(-16, Math.min(16, (targetX - fromX) / (density * 9))) * (1 - k); tilt += (lean - tilt) * Math.min(1, dt * 10);
+        if (k >= 1) levitate(rand(8, 18), rnd.nextFloat() < .35f ? "chant" : "hover");
+    }
+
+    /** Hangs in the air, drifting: standing tall with the cape moving, or cross-legged. */
+    private void levitate(float secs, String pose) { go(State.HOVER, secs, pose); bob = 0; fromX = x; fromY = y; targetX = clampX(x + rand(-.4f, .4f) * (right - left)); floatT = 0; floatDur = secs; }
+
+    private void hang(float dt) {
+        bob += dt; floatT += dt;
+        if (Math.abs(vx) + Math.abs(vy) > 12 * density) {        // thrown: glides on and slows down
+            float drag = (float) Math.pow(.06, dt); vx *= drag; vy *= drag; x = clampX(x + vx * dt); y = clampY(y + vy * dt); fromX = x; fromY = y; targetX = x; bob = 0;
+        } else {
+            float k = Math.min(1, floatT / floatDur), e = k * k * (3 - 2 * k);
+            x = clampX(fromX + (targetX - fromX) * e); y = clampY(fromY + (float) Math.sin(bob * 1.5f) * 7 * density);
+        }
+        if (stateLeft < 0) { vx = vy = 0; go(State.DROP, 0, "drop"); }
+    }
+
+    /** Feet first, faster and faster, cape above him, and then the ground. */
+    private void drop(float dt) {
+        vy = Math.min(1500 * density, vy + 2400 * density * dt); y += vy * dt;
+        if (y >= floor) { y = floor; boolean hard = vy > 420 * density; vy = 0; squash = hard ? 1 : .4f; go(State.LAND, 2.1f, "land"); }
+        else y = clampY(y);
     }
 
     /** One of his tricks. */
@@ -254,20 +275,22 @@ final class JoeBrain {
         if (state != State.IDLE) { go(State.IDLE, rand(.8f, 3), "idle"); return; }
         float r = rnd.nextFloat();
         if (superJoe) {
-            if (r < .36f) { startFly(); return; }
-            if (r < .56f) { power(); return; }
+            if (r < .42f) { startFly(); return; }
+            if (r < .58f) { power(); return; }
             if (r < .66f) { go(State.GESTURE, 4, "hero"); return; }
             r = (r - .66f) / .34f;
         }
         if (r < .68f) walkTo(rand(left + halfW, right - halfW));
         else if (r < .80f) { String g = GESTURES[rnd.nextInt(GESTURES.length)]; go(State.GESTURE, g.equals("sip") ? 8.8f : 3, g); }
         else if (r < .91f || !canFloat) go(State.SIT, rand(8, 20), SEATS[rnd.nextInt(SEATS.length)]);
-        else startFloat();
+        else if (superJoe) startFly(); else startFloat();
     }
 
     private void pickFrame(float dt) {
         blinkIn -= dt; if (blinkFor > 0) blinkFor -= dt;
         if (blinkIn < 0) { blinkIn = rand(2, 5); blinkFor = .14f; }
+        if (state == State.CROUCH) { frame = anims.count("land") - 2; return; }
+        if (state == State.LAND) { frame = Math.min(anims.count("land") - 1, (int) (animTime * (animTime < .55f ? 11 : 6))); return; }
         if (state == State.SLEEP) { play("sit"); frame = 1; return; }
         if (state == State.IDLE) {
             if (talkFor > 0) { play("talk"); frame = (int) (animTime * anims.fps("talk")) % anims.count("talk"); return; }

@@ -20,9 +20,9 @@ Some banking and payment apps object to anything drawn over them: hide him while
 
 ## Super Joe
 
-On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape and he flies all over
-the screen, hovers, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
-of light. Let go of him in mid-air and he hovers; throw him and he flies on.
+On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape and he launches
+straight up, levitates in the sky, drops back into a superhero landing, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
+of light. Let go of him in mid-air and he hovers; throw him and he glides.
 
 ## Playing with him
 

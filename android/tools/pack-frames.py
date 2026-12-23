@@ -4,7 +4,7 @@ from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else '/tmp/joe-frames'
 dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../app/src/main/assets/' + (sys.argv[2] if len(sys.argv) > 2 else 'joe')); os.makedirs(dst, exist_ok=True)
 for f in glob.glob(dst + '/*'): os.remove(f)
-FPS = dict(walkl=11, walkr=11, talk=9, wave=12, laugh=14, sip=4, dangle=9, write=6, study=6, fly=12, hover=9, hero=8, power=7, dashl=22, dashr=22)
+FPS = dict(walkl=11, walkr=11, talk=9, wave=12, laugh=14, sip=4, dangle=9, write=6, study=6, fly=12, hover=9, hero=8, power=7, drop=12, land=11, dashl=22, dashr=22)
 K = 2.8; FEET_X, FEET_Y = 150 * K, 240 * K
 groups = {}
 for f in glob.glob(src + '/*.png'):
