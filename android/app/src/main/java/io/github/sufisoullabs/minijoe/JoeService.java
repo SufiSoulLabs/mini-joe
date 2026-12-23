@@ -51,7 +51,7 @@ public class JoeService extends Service {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private WindowManager wm;
-    private JoeSprites sprites;
+    private JoeSprites sprites, plain, caped;
     JoeBrain brain;
     JoeView view;
     private WindowManager.LayoutParams at;
@@ -79,8 +79,12 @@ public class JoeService extends Service {
         running = true; self = this;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         startInForeground();
-        sprites = new JoeSprites(this);
-        brain = new JoeBrain(sprites, new Random());
+        plain = new JoeSprites(this, false); caped = new JoeSprites(this, true); dress();
+        brain = new JoeBrain(new JoeBrain.Anims() {
+            @Override public int count(String a) { return sprites.count(a); }
+            @Override public float fps(String a) { return sprites.fps(a); }
+        }, new Random());
+        brain.superJoe = sprites == caped;
         density = getResources().getDisplayMetrics().density;
         screenOn = ((PowerManager) getSystemService(POWER_SERVICE)).isInteractive();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON);
@@ -114,6 +118,8 @@ public class JoeService extends Service {
 
     /* ---- the window ---- */
 
+    private void dress() { sprites = Prefs.of(this).getBoolean(Prefs.SUPER, true) ? caped : plain; }
+
     private void measure() {
         int bottomInset;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -130,6 +136,8 @@ public class JoeService extends Service {
         scale = prefs.getInt(Prefs.SIZE, Prefs.DEFAULT_DP) * density / idle.h;
         brain.canFloat = prefs.getBoolean(Prefs.FLOAT, true);
         brain.bounds(0, topInset, screenW, screenH - bottomInset, sprites.get("sit").w * scale, idle.h * scale, density);
+        boolean cape = prefs.getBoolean(Prefs.SUPER, true);
+        if (cape) { dress(); brain.costume(true); } else { brain.costume(false); dress(); }     // never ask the plain set for a flying frame
     }
 
     private int dimen(String name) { int id = getResources().getIdentifier(name, "dimen", "android"); return id == 0 ? 0 : getResources().getDimensionPixelSize(id); }
@@ -159,7 +167,10 @@ public class JoeService extends Service {
 
     private boolean fit() {
         JoeSprites.Anim a = sprites.get(brain.anim);
-        int w = Math.round(a.w * scale), h = Math.round(a.h * scale), x = Math.round(brain.x - a.feetX * scale), y = Math.round(brain.y - a.feetY * scale);
+        float s = scale * brain.grow; int w, h, x, y;
+        if (brain.anim.equals("fly")) {                         // a square around his middle, with room to turn
+            w = h = Math.round(a.h * s * 1.06f); x = Math.round(brain.x - w / 2f); y = Math.round(brain.y - sprites.get("idle").h * s / 2 - h / 2f);
+        } else { w = Math.round(a.w * s); h = Math.round(a.h * s); x = Math.round(brain.x - a.feetX * s); y = Math.round(brain.y - a.feetY * s); }
         if (w == at.width && h == at.height && x == at.x && y == at.y) return false;
         at.width = w; at.height = h; at.x = x; at.y = y; return true;
     }
@@ -176,7 +187,7 @@ public class JoeService extends Service {
     private void refresh() {
         if (view == null) return;
         if (fit()) { try { wm.updateViewLayout(view, at); } catch (IllegalArgumentException e) { return; } if (bubble != null) placeBubble(); }
-        view.show(brain.anim, brain.frame, brain.squash);
+        view.show(brain.anim, brain.frame, brain.squash, brain.tilt, brain.alpha);
     }
 
     /* ---- what he says ---- */
@@ -200,7 +211,7 @@ public class JoeService extends Service {
     }
 
     private void aimBubble() {
-        int gap = Math.round(6 * density), headY = Math.round(brain.y - sprites.get(brain.anim).feetY * scale);
+        int gap = Math.round(6 * density), headY = Math.round(brain.y - sprites.get(brain.anim.equals("fly") ? "idle" : brain.anim).feetY * scale * brain.grow);
         bubbleAt.x = Math.max(gap, Math.min(screenW - bubbleAt.width - gap, Math.round(brain.x) - bubbleAt.width / 2));
         bubbleAt.y = headY - gap - bubbleAt.height;
         if (bubbleAt.y < topInset) bubbleAt.y = Math.min(screenH - bubbleAt.height, Math.round(brain.y) + gap);     // no room above: below his feet
@@ -236,7 +247,7 @@ public class JoeService extends Service {
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final RectF box = new RectF();
         private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-        private String anim = "idle"; private int frame; private float squash;
+        private String anim = "idle"; private int frame; private float squash, tilt, alpha = 1;
         private float downX, downY, holdX, holdY; private boolean dragging, held; private VelocityTracker speed;
         private final Runnable longPress = () -> { held = true; asked = true; brain.toggleStay(); wake(); };
         private final Runnable singleTap = () -> { asked = true; brain.tap(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)); wake(); };
@@ -244,11 +255,14 @@ public class JoeService extends Service {
 
         JoeView(Context c) { super(c); setContentDescription(getString(R.string.app_name)); }
 
-        void show(String a, int f, float sq) { if (a.equals(anim) && f == frame && sq == squash) return; anim = a; frame = f; squash = sq; invalidate(); }
+        void show(String a, int f, float sq, float ti, float al) { if (a.equals(anim) && f == frame && sq == squash && al == alpha && (ti == tilt || !a.equals("fly"))) return; anim = a; frame = f; squash = sq; tilt = ti; alpha = al; invalidate(); }
 
         @Override protected void onDraw(Canvas c) {
             Bitmap b = sprites.frame(anim, frame); float w = getWidth(), h = getHeight(), s = squash * .14f;
-            box.set(0, h * s, w, h); c.drawBitmap(b, null, box, paint);
+            paint.setAlpha(Math.round(255 * alpha));
+            if (anim.equals("fly")) { float bh = h / 1.06f, bw = bh * b.getWidth() / b.getHeight(); c.rotate(tilt, w / 2, h / 2); box.set((w - bw) / 2, (h - bh) / 2, (w + bw) / 2, (h + bh) / 2); }
+            else box.set(0, h * s, w, h);
+            c.drawBitmap(b, null, box, paint);
         }
 
         @SuppressLint("ClickableViewAccessibility")

@@ -40,7 +40,7 @@ public class OnDevice extends Instrumentation {
     }
 
     private void run() {
-        app = getTargetContext(); Prefs.of(app).edit().clear().putBoolean(Prefs.FLOAT, false).commit();
+        app = getTargetContext(); Prefs.of(app).edit().clear().putBoolean(Prefs.FLOAT, false).putBoolean(Prefs.SUPER, false).commit();
         send(JoeService.SHOW); say(until(60, () -> joe() != null && joe().view != null && joe().view.getWidth() > 10), "he appears");
         say(until(60, () -> brain().state == JoeBrain.State.IDLE || brain().state == JoeBrain.State.WALK), "he lands on his feet");
         float[] floor = {0}; runOnMainSync(() -> floor[0] = brain().y);
@@ -68,6 +68,12 @@ public class OnDevice extends Instrumentation {
         runOnMainSync(() -> say(off[0] == brain().x + brain().y && brain().state == st, "he rests while the screen is off")); shell("input keyevent 224"); shell("wm dismiss-keyguard"); until(60, () -> joe().screenOn);
         x0[0] = brain().x; say(until(60, () -> Math.abs(brain().x - x0[0]) > 20), "and carries on when it comes back");
         runOnMainSync(() -> { brain().canFloat = true; brain().startFloat(); }); say(until(40, () -> brain().state == JoeBrain.State.FLOAT && brain().y < floor[0] - 60), "he levitates"); shot("levitate");
+        Prefs.of(app).edit().putBoolean(Prefs.SUPER, true).commit(); send(JoeService.REFRESH); say(until(30, () -> brain().superJoe && brain().anim.equals("fly")), "cape on: he takes off");
+        say(until(30, () -> Math.abs(brain().tilt) > 50), "he banks into his flight"); shot("fly"); say(until(90, () -> brain().anim.equals("hover")), "he hovers"); shot("hover");
+        runOnMainSync(() -> { brain().grab(); brain().release(0, 0); }); say(until(5, () -> brain().state == JoeBrain.State.HOVER), "let go, he does not fall");
+        runOnMainSync(() -> { do brain().power(); while (!brain().anim.equals("power")); }); SystemClock.sleep(900); shot("power");
+        runOnMainSync(() -> { do brain().power(); while (!brain().anim.equals("hero")); }); SystemClock.sleep(900); shot("hero");
+        Prefs.of(app).edit().putBoolean(Prefs.SUPER, false).commit(); send(JoeService.REFRESH); say(until(30, () -> !brain().superJoe && brain().y == floor[0]), "cape off: ordinary Joe again");
         send(JoeService.STOP); say(until(20, () -> joe() == null), "Call him back: he is gone"); Prefs.of(app).edit().clear().commit();
     }
 }

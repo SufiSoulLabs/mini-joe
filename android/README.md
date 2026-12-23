@@ -4,6 +4,28 @@ Mini Joe on your Android screen, over whatever app you are using. Just him: no r
 He walks along the bottom edge, sits, writes, sips lassi, levitates cross-legged across the screen,
 and sleeps in a corner after midnight. Android 8 or newer. iPhones do not allow apps to do this.
 
+## Install
+
+1. On your phone, open **[mini-joe.apk](https://github.com/SufiSoulLabs/mini-joe/raw/main/android/mini-joe.apk)** and install it.
+   Android asks you to allow installing from your browser.
+2. Open Mini Joe, tap **Allow Joe over other apps** and switch it on. If the switch is greyed out: App info,
+   the three-dot menu, **Allow restricted settings**, then try again.
+3. Go back to the app. He flies in.
+
+On OnePlus (OxygenOS), so the system does not close him: App info, **Battery usage**, turn on **Allow
+background activity** and **Allow auto launch**, and lock Mini Joe in the recent apps screen. Names can
+differ a little between versions.
+
+Some banking and payment apps object to anything drawn over them: hide him while you pay.
+
+## Super Joe
+
+On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape and he flies all over
+the screen, hovers, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
+of light. Let go of him in mid-air and he hovers; throw him and he flies on.
+
+## Playing with him
+
 - **Tap** him: he answers. **Double tap**: opens the full Mini Joe.
 - **Drag** him: pick him up, drop him, throw him.
 - **Press and hold**: he sits and stays where you put him. Again: he moves on.
@@ -18,8 +40,10 @@ knows nothing personal: his lines out here are built in.
 Needs JDK 17+, Gradle 8.14 and the Android SDK (platform 35), with `sdk.dir` in `local.properties`.
 
 ```
-node tools/export-frames.js && python3 tools/pack-frames.py   # after changing Joe in ../index.html
-gradle testDebugUnitTest                                       # his behaviour, over 240 simulated hours
+# after changing Joe in ../index.html
+node tools/export-frames.js /tmp/joe && python3 tools/pack-frames.py /tmp/joe joe
+node tools/export-frames.js /tmp/super super && python3 tools/pack-frames.py /tmp/super super
+gradle testDebugUnitTest                                       # his behaviour, over 360 simulated hours
 gradle assembleRelease -PjoeKeystore=key.jks -PjoeStorePass=…  # key alias: joe
 ```
 

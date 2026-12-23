@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         prefs = Prefs.of(this);
         waitingForPermission = b != null && b.getBoolean("waiting");
         LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); int pad = dp(24); col.setPadding(pad, pad, pad, pad);
-        ImageView face = new ImageView(this); face.setImageBitmap(new JoeSprites(this).frame("wave", 1)); face.setContentDescription(getString(R.string.app_name));
+        ImageView face = new ImageView(this); face.setImageBitmap(new JoeSprites(this, prefs.getBoolean(Prefs.SUPER, true)).frame("wave", 1)); face.setContentDescription(getString(R.string.app_name));
         col.addView(face, new LinearLayout.LayoutParams(-1, dp(190)));
         TextView title = text(getString(R.string.app_name), 28); title.setGravity(Gravity.CENTER); col.addView(title);
         status = text("", 16); status.setGravity(Gravity.CENTER); status.setPadding(0, dp(6), 0, dp(16)); col.addView(status);
@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
         col.addView(bar, new LinearLayout.LayoutParams(-1, dp(48)));
-        toggle(col, R.string.opt_talk, Prefs.TALK, true); toggle(col, R.string.opt_float, Prefs.FLOAT, true);
+        toggle(col, R.string.opt_super, Prefs.SUPER, true); toggle(col, R.string.opt_talk, Prefs.TALK, true); toggle(col, R.string.opt_float, Prefs.FLOAT, true);
         toggle(col, R.string.opt_boot, Prefs.BOOT, true); toggle(col, R.string.opt_sideways, Prefs.SIDEWAYS, false);
         TextView how = text(getString(R.string.how), 15); how.setPadding(0, dp(20), 0, 0); how.setLineSpacing(dp(4), 1); col.addView(how);
 

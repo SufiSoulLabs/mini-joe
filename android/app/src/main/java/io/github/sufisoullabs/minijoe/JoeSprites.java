@@ -17,13 +17,15 @@ final class JoeSprites implements JoeBrain.Anims {
     static final class Anim { String name; int count, w, h, feetX, feetY; float fps; }
     private final Map<String, Anim> anims = new HashMap<>();
     private final AssetManager assets;
+    private final String dir;
     private final LruCache<String, Bitmap> cache = new LruCache<String, Bitmap>(14 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
 
-    JoeSprites(Context c) {
+    JoeSprites(Context c, boolean cape) {
+        dir = cape ? "super/" : "joe/";
         assets = c.getAssets();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(assets.open("joe/index.txt")))) {
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(assets.open(dir + "index.txt")))) {
             for (String line; (line = r.readLine()) != null; ) {
                 String[] p = line.trim().split(" "); if (p.length < 7) continue;
                 Anim a = new Anim(); a.name = p[0]; a.count = Integer.parseInt(p[1]); a.w = Integer.parseInt(p[2]); a.h = Integer.parseInt(p[3]);
@@ -39,7 +41,7 @@ final class JoeSprites implements JoeBrain.Anims {
     Bitmap frame(String anim, int i) {
         String key = anim + "_" + i; Bitmap b = cache.get(key);
         if (b == null) {
-            try (InputStream in = assets.open("joe/" + key + ".webp")) { b = BitmapFactory.decodeStream(in); }
+            try (InputStream in = assets.open(dir + key + ".webp")) { b = BitmapFactory.decodeStream(in); }
             catch (IOException e) { throw new IllegalStateException(key, e); }
             cache.put(key, b);
         }

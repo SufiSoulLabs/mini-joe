@@ -7,6 +7,17 @@ you in Hinglish. It runs as a Claude artifact, and Claude gives him his replies.
 Everything is one self-contained page, `index.html` (about 2,200 lines). Joe, Hope, the room and
 the lights are all drawn in code: there are no images.
 
+## Super Joe on your phone (Android)
+
+**[Download mini-joe.apk](https://github.com/SufiSoulLabs/mini-joe/raw/main/android/mini-joe.apk)**: just Joe, no room and no
+background, flying around on top of your other apps.
+
+1. Open the link on your phone and install the file. Android asks you to allow installs from your browser.
+2. Open Mini Joe, tap **Allow Joe over other apps** and switch it on.
+3. Go back to the app. He flies in.
+
+If the switch is greyed out, if you use a OnePlus, or to see what he can do: [android/README.md](android/README.md).
+
 ## What he does
 
 - **Lives on his own.** He sleeps at his bedtime (say good night and he folds his hands and lies down), chants at dawn, studies in the day, writes at
@@ -25,16 +36,12 @@ the lights are all drawn in code: there are no images.
 - **Little rituals.** A birthday note, winter lights in December, a night lamp, rain at 4am.
 - **Voice.** Talk to him by voice and hear him speak, where Claude allows it.
 
-## Floating Joe (Android)
-
-`android/` is a small app that puts just Joe, with no room and no background, on top of your other
-apps. Install `android/mini-joe.apk`. See `android/README.md`.
-
 ## Files
 
 | Path | What it is |
 |---|---|
 | `index.html` | The whole Mini Joe page, exactly as published (version 24). |
+| `android/` | The floating Super Joe app and its APK. |
 | `tests/` | Browser tests that check his behaviour and take screenshots. |
 | `tests/fixture.json` | A clean sample save used by the tests (no chats or journal). |
 
