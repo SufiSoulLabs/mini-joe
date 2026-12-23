@@ -193,6 +193,9 @@ final class JoeBrain {
 
     private void calm() { growTo = 1; growFor = 0; grow = alpha = 1; vanish = 0; }
 
+    /** Room for the whole landing, fist and all. */
+    private float inland(float v) { float m = halfW * 2.05f; return right - left < 2 * m ? clampX(v) : Math.max(left + m, Math.min(right - m, v)); }
+
     /** Gathers himself on one knee, then goes. From mid-air he just goes. */
     void startFly() {
         vx = vy = 0;
@@ -203,7 +206,7 @@ final class JoeBrain {
     private void launch() {
         float sky = top + height, room = Math.max(0, floor - sky);
         targetY = clampY(sky + room * rand(.02f, .3f)); if (y - targetY < room * .15f) targetY = clampY(sky);
-        targetX = clampX(x + rand(-.3f, .3f) * (right - left)); fromX = x; fromY = y; floatT = 0; tilt = 0;
+        targetX = inland(x + rand(-.3f, .3f) * (right - left)); fromX = x; fromY = y; floatT = 0; tilt = 0;
         floatDur = Math.max(.7f, (y - targetY) / (560 * density));
         go(State.FLY, 0, "fly");
     }
@@ -216,12 +219,12 @@ final class JoeBrain {
     }
 
     /** Hangs in the air, drifting: standing tall with the cape moving, or cross-legged. */
-    private void levitate(float secs, String pose) { go(State.HOVER, secs, pose); bob = 0; fromX = x; fromY = y; targetX = clampX(x + rand(-.4f, .4f) * (right - left)); floatT = 0; floatDur = secs; }
+    private void levitate(float secs, String pose) { go(State.HOVER, secs, pose); bob = 0; fromX = x; fromY = y; targetX = inland(x + rand(-.4f, .4f) * (right - left)); floatT = 0; floatDur = secs; }
 
     private void hang(float dt) {
         bob += dt; floatT += dt;
         if (Math.abs(vx) + Math.abs(vy) > 12 * density) {        // thrown: glides on and slows down
-            float drag = (float) Math.pow(.06, dt); vx *= drag; vy *= drag; x = clampX(x + vx * dt); y = clampY(y + vy * dt); fromX = x; fromY = y; targetX = x; bob = 0;
+            float drag = (float) Math.pow(.06, dt); vx *= drag; vy *= drag; x = clampX(x + vx * dt); y = clampY(y + vy * dt); fromX = x; fromY = y; targetX = inland(x); floatT = 0; floatDur = Math.max(1, stateLeft); bob = 0;
         } else {
             float k = Math.min(1, floatT / floatDur), e = k * k * (3 - 2 * k);
             x = clampX(fromX + (targetX - fromX) * e); y = clampY(fromY + (float) Math.sin(bob * 1.5f) * 7 * density);

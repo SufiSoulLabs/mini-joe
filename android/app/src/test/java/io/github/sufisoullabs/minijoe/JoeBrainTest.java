@@ -64,14 +64,14 @@ public class JoeBrainTest {
             if (b.state == JoeBrain.State.FLY) { assertTrue("only ever upwards", b.y <= y0 + .01); assertTrue("upright", Math.abs(b.tilt) <= 16.1); }
             if (b.state == JoeBrain.State.DROP && was == JoeBrain.State.DROP) { assertTrue("only ever down", b.y >= y0); assertEquals("straight down", x, b.x, .01); }
             if (b.state == JoeBrain.State.HOVER && was == JoeBrain.State.FLY) { flights++; assertTrue("up in the sky: " + b.y, b.y < 1100); }
-            if (b.state == JoeBrain.State.LAND && was != JoeBrain.State.LAND) { landings++; assertEquals(JoeBrain.State.DROP, was); assertEquals(2300, b.y, .1); }
+            if (b.state == JoeBrain.State.LAND && was != JoeBrain.State.LAND) { landings++; assertEquals(JoeBrain.State.DROP, was); assertEquals(2300, b.y, .1); assertTrue("whole landing on screen: " + b.x, b.x >= 122 && b.x <= 958); }
             was = b.state; x = b.x; big = Math.max(big, b.grow); small = Math.min(small, b.grow); faint = Math.min(faint, b.alpha);
         }
         System.out.println("super hour: " + flights + " flights, " + landings + " landings, " + spent); assertTrue(flights > 25 && landings >= flights - 1); assertTrue(big > 1.8 && small < .5 && faint < .1);
     }
     @Test public void superJoeHangsInTheAirWhenLetGoAndGlidesWhenThrown() {
         JoeBrain b = joe(4); b.costume(true); run(b, 6, 12); b.grab(); b.drag(500, 1200); b.release(0, 0); assertEquals(JoeBrain.State.HOVER, b.state); run(b, 1, 12); assertEquals(1200, b.y, 40);
-        b.grab(); b.drag(500, 1200); b.release(4000, 0); run(b, .6f, 12); assertTrue(b.x > 700); run(b, 14, 12); assertEquals("and comes down", 2300, b.y, .1);
+        b.grab(); b.drag(500, 1200); b.release(4000, 0); run(b, .6f, 12); assertTrue(b.x > 700); run(b, 14, 12); assertEquals("and comes down", 2300, b.y, .1); run(b, 1, 12); b.grab(); b.drag(5000, 900); b.release(9000, 0); while (b.state != JoeBrain.State.LAND) b.tick(.016f, 12); assertTrue("thrown at the edge, lands inside: " + b.x, b.x <= 960);
     }
 
     @Test public void noLevitatingWhenSwitchedOff() { JoeBrain b = joe(9); b.canFloat = false; float t = 0; while (t < 7200) { float dt = b.nextTick() / 1000f; b.tick(dt, 12); t += dt; assertNotEquals(JoeBrain.State.FLOAT, b.state); } }
