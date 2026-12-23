@@ -1,0 +1,18 @@
+"""Crops every animation to its own tight box (so Joe blocks as little of the screen as possible) and writes WebP + index.txt."""
+import glob, os, re, sys
+from PIL import Image
+src = sys.argv[1] if len(sys.argv) > 1 else '/tmp/joe-frames'
+dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../app/src/main/assets/joe'); os.makedirs(dst, exist_ok=True)
+for f in glob.glob(dst + '/*'): os.remove(f)
+FPS = dict(walkl=11, walkr=11, talk=9, wave=12, laugh=14, sip=4, dangle=9, write=6, study=6)
+K = 2.8; FEET_X, FEET_Y = 130 * K, 216 * K
+groups = {}
+for f in glob.glob(src + '/*.png'):
+    n, i = re.match(r'(\w+)_(\d+)\.png', os.path.basename(f)).groups(); groups.setdefault(n, {})[int(i)] = Image.open(f).convert('RGBA')
+lines = []
+for n, fr in sorted(groups.items()):
+    boxes = [im.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox() for im in fr.values()]
+    x0, y0 = min(b[0] for b in boxes) - 1, min(b[1] for b in boxes) - 1; x1, y1 = max(b[2] for b in boxes) + 1, max(b[3] for b in boxes) + 1
+    for i, im in fr.items(): im.crop((x0, y0, x1, y1)).save(f'{dst}/{n}_{i}.webp', quality=92, method=6)
+    lines.append(f'{n} {len(fr)} {x1-x0} {y1-y0} {FEET_X-x0:.0f} {FEET_Y-y0:.0f} {FPS.get(n, 1)}')
+open(dst + '/index.txt', 'w').write('\n'.join(lines) + '\n'); print('\n'.join(lines))

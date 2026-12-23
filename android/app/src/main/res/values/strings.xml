@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mini Joe</string>
+    <string name="channel">Joe is out</string>
+    <string name="note_out">Joe is out and about</string>
+    <string name="note_hidden">Joe is hiding</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="stop">Call him back</string>
+    <string name="allow">Allow Joe over other apps</string>
+    <string name="let_out">Let Joe out</string>
+    <string name="call_back">Call Joe back</string>
+    <string name="status_allow">Android asks once: switch on “Display over other apps” for Mini Joe, then come back here.</string>
+    <string name="status_ready">He’s ready.</string>
+    <string name="status_out">He’s out. Go home and he’ll follow.</string>
+    <string name="size">Size</string>
+    <string name="opt_talk">Speak now and then</string>
+    <string name="opt_float">Levitate sometimes</string>
+    <string name="opt_boot">Come back after a restart</string>
+    <string name="opt_sideways">Stay when the phone is sideways</string>
+    <string name="how">Tap him: he answers.\nDrag him: pick him up, drop him, throw him.\nPress and hold: he sits and stays. Again: he moves on.\nDouble tap: opens the full Mini Joe.</string>
+</resources>

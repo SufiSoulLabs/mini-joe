@@ -25,6 +25,11 @@ the lights are all drawn in code: there are no images.
 - **Little rituals.** A birthday note, winter lights in December, a night lamp, rain at 4am.
 - **Voice.** Talk to him by voice and hear him speak, where Claude allows it.
 
+## Floating Joe (Android)
+
+`android/` is a small app that puts just Joe, with no room and no background, on top of your other
+apps. Install `android/mini-joe.apk`. See `android/README.md`.
+
 ## Files
 
 | Path | What it is |
