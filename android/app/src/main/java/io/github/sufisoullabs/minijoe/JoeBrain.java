@@ -9,12 +9,14 @@ final class JoeBrain {
     interface Anims { int count(String anim); float fps(String anim); }
 
     private static final String[] GESTURES = {"stretch", "think", "sip", "namaste"};
-    private static final float STRIDE = .267f;                 // two steps, as a share of his height; the drawing decides this
+    private static final float STRIDE = .328f;                 // two steps, as a share of his height; the drawing decides this
     private static final String[] SEATS = {"sit", "sit", "chant", "write", "study"};
 
     State state = State.FALL;
     String anim = "dangle";
     int frame;
+    String shown = anim; int shownFrame;     // what to draw: the pose itself, or an in-between on the way into it or out of it
+    private String via; private boolean leaving; private int talkEnd = -1; private float talkAt;
     float x, y, vx, vy;
     float squash;                 // 1 = just landed, eases to 0
     boolean stay;                 // parked by a long press: sits where he is put, no gravity
@@ -33,6 +35,7 @@ final class JoeBrain {
     private float growTo = 1, growFor, vanish;
     private int sweeps;
     private float gait;           // how far he has walked, so his feet keep pace with the ground
+    private float pacing = 1;     // his steps, a touch longer or shorter, so that he arrives with his feet together
 
     JoeBrain(Anims anims, Random rnd) { this.anims = anims; this.rnd = rnd; }
 
@@ -49,7 +52,7 @@ final class JoeBrain {
     /** Cape on or off, at once. */
     void costume(boolean on) {
         if (superJoe == on) return;
-        superJoe = on; growTo = 1; growFor = 0; grow = alpha = 1; vanish = 0;
+        superJoe = on; via = null; growTo = 1; growFor = 0; grow = alpha = 1; vanish = 0;
         if (state == State.HELD) return;
         if (stay) { go(State.SIT, 1e9f, "sit"); return; }
         if (on) startFly(); else if (y < floor) go(State.FALL, 0, "dangle"); else go(State.IDLE, 1, "idle");
@@ -62,7 +65,29 @@ final class JoeBrain {
     private float clampY(float v) { return Math.max(Math.min(top + height * grow, floor), Math.min(floor, v)); }
     private float rand(float a, float b) { return a + rnd.nextFloat() * (b - a); }
     private void go(State s, float secs, String a) { state = s; stateLeft = secs; play(a); }
-    private void play(String a) { if (!a.equals(anim)) { anim = a; animTime = 0; frame = 0; } }
+    private void play(String a) {
+        if (a.equals(anim)) return;
+        if (!a.equals("talk")) {
+            boolean standing = anim.equals("idle") || anim.equals("talk"); String in = between(a), out = between(anim);
+            via = standing ? in : a.equals("idle") ? out : null; leaving = !standing;
+        }
+        anim = a; animTime = 0; frame = 0;
+    }
+
+    private String between(String a) {
+        switch (a) {
+            case "sit": case "write": case "study": case "chant": return "tosit";
+            case "stretch": case "think": case "sip": case "namaste": return "to" + a;
+            case "hero": return superJoe ? "tohero" : null;
+            default: return null;
+        }
+    }
+
+    private void showing() {
+        shown = anim; shownFrame = frame; if (via == null) return;
+        int n = anims.count(via), i = (int) (animTime * anims.fps(via)); if (i >= n) { via = null; return; }
+        shown = via; shownFrame = leaving ? n - 1 - i : i;
+    }
 
     /* ---- your fingers ---- */
 
@@ -119,6 +144,8 @@ final class JoeBrain {
             case SLEEP: return 700;
             default:
                 if (squash > 0 || vanish > 0 || grow != growTo) return 16;
+                if (via != null) return 25;
+                if (blinkFor > 0 && (anim.equals("idle") || anim.equals("sit"))) return 45;
                 if (talkFor > 0) return 110;
                 float f = anims.fps(anim);
                 return anims.count(anim) > 1 && f > 1 && !anim.equals("idle") && !anim.equals("sit") ? Math.round(1000 / f) : 120;
@@ -151,7 +178,8 @@ final class JoeBrain {
             case LEAP: leap(step); break;
             case CLING: cling(step); break;
             case WALK: case DASH:
-                float x0 = x; x = clampX(x + vx * step); gait += Math.abs(x - x0);
+                float x0 = x, ease = state == State.DASH ? 1 : Math.min(1, .3f + .7f * Math.min(animTime / .35f, Math.abs(targetX - x) / (height * .12f)));     // sets off gently, slows before he stops
+                x = clampX(x + vx * ease * step); gait += Math.abs(x - x0) * pacing;
                 if ((vx < 0 && x <= targetX) || (vx > 0 && x >= targetX) || stateLeft < 0) { vx = 0; if (state == State.DASH && --sweeps > 0) dash(); else next(hour); }
                 break;
             case SLEEP: if (!night(hour) || awakeFor > 0) go(State.GESTURE, 2.6f, "stretch"); break;
@@ -161,7 +189,7 @@ final class JoeBrain {
         if (talkIn < 0 && saying == null && talkFor <= 0 && grounded() && state != State.SLEEP) {
             talkIn = rand(8 * 60, 18 * 60); saying = Lines.idle(hour, rnd);
         }
-        pickFrame(dt);
+        pickFrame(dt); showing();
     }
 
     private void fall(float dt) {
@@ -301,7 +329,9 @@ final class JoeBrain {
         float pace = Math.max(26 * density, height * .4f);        // a small Joe takes small steps
         targetX = clampX(tx); vx = Math.signum(targetX - x) * pace;
         if (vx == 0) { go(State.IDLE, 1, "idle"); return; }
-        go(State.WALK, Math.abs(targetX - x) / pace + 1, vx < 0 ? "walkl" : "walkr");
+        float cycle = height * STRIDE, far = Math.abs(targetX - x); int steps = Math.max(1, Math.round(far * 2 / cycle));
+        pacing = steps * cycle / 2 / far; gait = cycle / 4;      // from feet together to feet together
+        go(State.WALK, far / pace + 2.5f, vx < 0 ? "walkl" : "walkr");
     }
 
     private void next(int hour) {
@@ -326,7 +356,7 @@ final class JoeBrain {
 
     private void pickFrame(float dt) {
         blinkIn -= dt; if (blinkFor > 0) blinkFor -= dt;
-        if (blinkIn < 0) { blinkIn = rand(2, 5); blinkFor = .14f; }
+        if (blinkIn < 0) { blinkIn = rnd.nextFloat() < .16f ? .35f : rand(2, 5.5f); blinkFor = .19f; }
         if (state == State.CROUCH) { frame = Math.max(0, anims.count("rise") - 1 - (int) (animTime * 28)); return; }      // the way he gets up, backwards
         if (state == State.LAND) { frame = Math.min(anims.count(anim) - 1, (int) (animTime * anims.fps(anim))); return; }
         if (state == State.WALK) { int n = anims.count(anim); frame = (int) (gait / (height * STRIDE) * n) % n; return; }
@@ -337,13 +367,19 @@ final class JoeBrain {
         }
         if (state == State.SLEEP) { play("sit"); frame = 1; return; }
         if (state == State.IDLE) {
-            if (talkFor > 0) { play("talk"); frame = (int) (animTime * anims.fps("talk")) % anims.count("talk"); return; }
+            if (talkFor > 0 || anim.equals("talk")) {                 // hand up (5 frames), talking (loops), hand down (5 frames)
+                if (talkFor > 0 && talkEnd >= 0) { talkEnd = -1; animTime = 0; }
+                play("talk"); float fps = anims.fps("talk"); int n = anims.count("talk"), f = (int) (animTime * fps);
+                if (talkFor > 0) { frame = f < 5 ? f : 5 + (f - 5) % (n - 10); return; }
+                if (talkEnd < 0) { talkEnd = frame < 5 ? n - 1 - frame : n - 5; talkAt = animTime; }
+                f = talkEnd + (int) ((animTime - talkAt) * fps); if (f < n) { frame = f; return; }
+            }
             play("idle");
             float look = animTime % 7;
-            frame = blinkFor > 0 ? 1 : look > 2.5f && look < 3.8f ? 2 : look > 4.6f && look < 5.8f ? 3 : 0;
+            frame = blinkFor > .09f ? 1 : blinkFor > 0 ? 7 : look > 2.5f && look < 3.8f ? look < 2.62f || look > 3.68f ? 5 : 2 : look > 4.6f && look < 5.8f ? look < 4.72f || look > 5.68f ? 6 : 3 : 0;     // his head turns by way of halfway
             return;
         }
-        if (anim.equals("sit")) { frame = blinkFor > 0 ? 1 : 0; return; }
+        if (anim.equals("sit")) { frame = blinkFor > .09f ? 1 : blinkFor > 0 ? 2 : 0; return; }   // shuts fast, opens slower
         frame = (int) (animTime * anims.fps(anim)) % anims.count(anim);
     }
 }

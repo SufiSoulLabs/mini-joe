@@ -40,9 +40,10 @@ If the switch is greyed out, if you use a OnePlus, or to see what he can do: [an
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole Mini Joe page, exactly as published (version 24). |
+| `index.html` | The whole Mini Joe page, exactly as published (version 28). |
 | `android/` | The floating Super Joe app and its APK. |
 | `tests/` | Browser tests that check his behaviour and take screenshots. |
+| `.claude/skills/joe-motion/` | A Claude skill for his movement: films it, measures it, and holds the rules. |
 | `tests/fixture.json` | A clean sample save used by the tests (no chats or journal). |
 
 ## Updating him
@@ -71,6 +72,7 @@ node tests/features.js      # birthday, streaks, evening journal, Sunday reflect
 node tests/diya-reach.js    # the diya reach, frame by frame
 node tests/bedtime.js       # 3am returns, good night, the morning after, dozing off at bedtime
 node tests/moments.js       # the breathing wind-down, today's ichinen on the door, the daily note
+node tests/motion.js        # every move, measured: sliding feet, sudden jumps, arms that change length
 node tests/face.js          # high-resolution renders of his face (see crophead.py)
 ```
 

@@ -12,56 +12,58 @@ swap(/ctx\.fillStyle = gl; ctx\.beginPath\(\); ctx\.arc\(0, -r \* 2\.3, r \* 1\.
 swap(/function exprNow\(\) \{/, 'function exprNow() { return window.__p.expr || "";');
 swap(/function gest\(now = performance\.now\(\)\) \{/, 'function gest() { return window.__p.g || null;');
 swap(/function speaking\(\) \{/, 'function speaking() { return window.__p.talk ? 1 : 0;');
+swap(/function mouthing\(now\) \{/, 'function mouthing(now) { return SAY[window.__p.talk] || null;');
 swap(/function mood\(\) \{/, 'function mood() { return "okay";');
 swap(/requestAnimationFrame\(frame\);\s*\nconnect\(\);/, `window.__shot = p => {
   window.__p = p; const k = 2.8, w = 300, h = 300; cv.width = w * k; cv.height = h * k; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h);
   W = w; H = (h - 60) / .86; pet.r = 25; pet.x = w / 2; pet.y = 0; pet.squish = 0; pet.blink = p.blink ? 1 : 0; pet.wave = p.wave ? 1 : 0;
-  pet.vx = (p.walk || 0) * 50; pet.phase = p.phase || 0; if (p.arms) LIMBS[p.g] = p.arms; pet.look = { x: p.lx || 0, y: p.ly || 0 }; S.asleep = false; act = null; bubble = null; lastPet = -1e9;
+  if (p.from) { const u = p.from; delete p.from; pet.fc = null; window.__p = u; const f0 = faceNow(false); window.__p = p; const f1 = faceNow(false); p.fc = {}; for (const q in f1) p.fc[q] = f0[q] + (f1[q] - f0[q]) * p.into;   const t1 = p.t || .35, t0 = t1 - p.into * .34; window.__shot(Object.assign({ t: t0 }, u)); window.__shot(Object.assign({}, p, { t: t0, keep: 1 })); ctx.clearRect(0, 0, w, h); window.__p = p; mode = p.mode ? { kind: p.mode, seated: true, ink: 0 } : null; } else if (!p.keep) pet.limbs = null;
+  if (p.lid != null) { p.fc = Object.assign(faceNow(false), { lid: p.lid }); }
+  pet.head = pet.feet = pet.hand = null; pet.stance = pet.wind = pet.beat = pet.breath = 0; pet.yaw = Math.max(-1, Math.min(1, (p.lx || 0) * .5 + (p.legs ? 0 : (p.walk || 0) * .5))); { const q = (BEND[p.wave ? 'wave' : p.g] || (p.g === 'stretch' && !p.legs ? [0, .034, -.05] : [0, 0, 0])), k = p.into != null ? p.into : 1; pet.bend = q.map(v => v * k); } pet.fc = p.fc || null; pet.loose = null; pet.low = p.low != null ? p.low : p.mode ? 1 : 0;
+  pet.vx = (p.walk || 0) * 50; pet.phase = p.phase || 0; pet.gait = p.walk && !p.legs ? 1 : 0; pet.turn = pet.face = Math.sign(p.walk || 1); pet.legs = p.legs || null; pet.toes = p.toes; pet.point = p.point; if (p.arms) LIMBS[p.g] = p.arms; pet.look = { x: p.lx || 0, y: p.ly || 0 }; S.asleep = false; act = null; bubble = null; lastPet = -1e9;
   mode = p.mode ? { kind: p.mode, seated: true, ink: p.ink || 0 } : null;
   drawMe(p.t || .35); return cv.toDataURL('image/png'); };`);
-swap(/ctx\.rotate\(sd \* sw \* \.25\);/, 'ctx.rotate(window.__p.legs ? window.__p.legs[sd < 0 ? 0 : 1] : sd * sw * .25);');
 if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest, a belt, gauntlets and boots
-  swap(/HEM = \.64,/, 'HEM = .96,');
+  swap(/HEM = \.78,/, 'HEM = 1.0,'); swap(/const FIST = \{/, 'const FIST = { fly: 1, drop: 1, hero: 1, cling: 1,'); swap(/FOOT = SKIN;/, 'FOOT = "#9A5427";'); swap(/function shawlCap\(r\) \{/, 'function shawlCap(r) { return;');
   swap(/const SKIN = /, 'const GOLD = "#E6AA35", GOLD_D = "#A06A1C", BOOT = "#9A5427", BOOT_D = "#6E3816", SKIN = ');
-  swap(/function forearm\(r, ex, ey, cx, cy, hx, hy\) \{/, `function forearm(r, ex, ey, cx, cy, hx, hy) {
-  const wx = cx + (hx - cx) * .72, wy = cy + (hy - cy) * .72;
-  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, r * .21, 0, 7); ctx.fill(); ctx.strokeStyle = SKIN_D; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(hx, hy, r * .21, -.6, .9); ctx.stroke();
-  ctx.lineCap = "round"; for (const [c, w] of [[GOLD_D, .42], [GOLD, .33]]) { ctx.strokeStyle = c; ctx.lineWidth = r * w; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(wx, wy); ctx.stroke(); }
-  ctx.strokeStyle = "rgba(255,246,210,.75)"; ctx.lineWidth = r * .07; ctx.beginPath(); ctx.moveTo(cx - r * .06, cy); ctx.lineTo(wx - r * .06, wy); ctx.stroke(); return;`);
-  swap(/function shoe\(r, far\) \{[^\n]*/, `function shoe(r, far) {
-  ctx.fillStyle = far ? BOOT_D : BOOT; ctx.beginPath(); ctx.moveTo(-r * .25, -r * .56); ctx.lineTo(r * .25, -r * .56); ctx.lineTo(r * .19, -r * .16); ctx.quadraticCurveTo(r * .42, -r * .12, r * .4, r * .03); ctx.lineTo(-r * .2, r * .03); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = GOLD; ctx.fillRect(-r * .27, -r * .62, r * .54, r * .1); ctx.fillStyle = "rgba(255,220,170,.22)"; ctx.fillRect(-r * .15, -r * .5, r * .08, r * .36); ctx.fillStyle = "#4A2510"; ctx.fillRect(-r * .21, r * .01, r * .62, r * .04); return;`);
-  swap(/ctx\.fillStyle = SKIN; ctx\.beginPath\(\); ctx\.ellipse\(-r \* \.78, -r \* \.12/, 'ctx.fillStyle = BOOT; ctx.beginPath(); ctx.ellipse(-r * .78, -r * .12');
-  swap(/  \/\/ placket, buttons and embroidery[\s\S]*?(?=  \/\/ ochre shawl over)/, `  ctx.strokeStyle = "rgba(200,140,40,.9)"; ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(-r * .87, -r * 1.0); ctx.quadraticCurveTo(0, -r * .93, r * .87, -r * 1.0); ctx.stroke();
+  swap(/function forearm\(r, c, w\) \{/, `function forearm(r, c, w) {
+  cone(r, c, w, .235, .165, GOLD_D); cone(r, c, w, .205, .135, GOLD); const n = mixP(c, w, .86), m = mixP(c, w, .98); cone(r, n, m, .18, .18, GOLD_D); cone(r, mixP(c, w, .885), mixP(c, w, .955), .16, .16, "#FFD97A");
+  ctx.strokeStyle = "rgba(255,246,210,.7)"; ctx.lineCap = "round"; ctx.lineWidth = r * .05; const p = mixP(c, w, .35), q = mixP(c, w, .75); ctx.beginPath(); ctx.moveTo((p[0] - .07) * r, p[1] * r); ctx.lineTo((q[0] - .05) * r, q[1] * r); ctx.stroke(); return;`);
+  swap(/function shoe\(r, an, sa, o, over\) \{[^\n]*\n  if \(over\) return;/, `function shoe(r, an, sa, o, over) {
+  if (!over) return; const B = o.far ? BOOT_D : BOOT, E = o.far ? "#4F2710" : "#7A3F1B", top = [an[0] - Math.cos(sa) * .62, an[1] - Math.sin(sa) * .62], low = [an[0] + Math.cos(sa) * .06, an[1] + Math.sin(sa) * .06];
+  ctx.save(); ctx.translate(an[0] * r, an[1] * r); ctx.rotate(o.tip || 0); ctx.scale(r * o.dir * (o.short || 1), r); ctx.fillStyle = B; ctx.beginPath(); ctx.moveTo(-.19, -.12); ctx.lineTo(.17, -.14); ctx.quadraticCurveTo(.22, -.03, .38, -.02); ctx.quadraticCurveTo(.54, .02, .52, .17); ctx.lineTo(-.21, .17); ctx.quadraticCurveTo(-.24, 0, -.19, -.12); ctx.fill();
+  ctx.fillStyle = "#4A2510"; ctx.beginPath(); ctx.roundRect(-.23, .14, .78, .07, .03); ctx.fill(); ctx.strokeStyle = "rgba(255,214,160,.35)"; ctx.lineWidth = .04; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(.26, .02); ctx.quadraticCurveTo(.4, .02, .45, .08); ctx.stroke(); ctx.restore();
+  cone(r, top, low, .255, .2, E); cone(r, top, low, .235, .18, B); const m = [top[0] + Math.cos(sa) * .12, top[1] + Math.sin(sa) * .12]; cone(r, top, m, .275, .265, GOLD_D); cone(r, [top[0] + Math.cos(sa) * .02, top[1] + Math.sin(sa) * .02], [top[0] + Math.cos(sa) * .1, top[1] + Math.sin(sa) * .1], .262, .256, GOLD); return;`);
+  swap(/  \/\/ placket, buttons and embroidery[\s\S]*?(?=  \/\/ ochre shawl over)/, `  ctx.strokeStyle = "rgba(200,140,40,.9)"; ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(-r * .87, -r * (hem + .04)); ctx.quadraticCurveTo(0, -r * (hem - .03), r * .87, -r * (hem + .04)); ctx.stroke();
   for (const sd of [-1, 1]) { ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.moveTo(sd * r * 1.2, -r * 2.55); ctx.bezierCurveTo(sd * r * 1.1, -r * 2.2, sd * r * .92, -r * 1.9, sd * r * .81, -r * 1.6); ctx.lineTo(sd * r * .6, -r * 1.6); ctx.quadraticCurveTo(sd * r * .8, -r * 2.05, sd * r * 1.2, -r * 2.55); ctx.fill(); }   // side panels, drawing the waist in
   ctx.fillStyle = GOLD_D; ctx.beginPath(); ctx.moveTo(-r * .84, -r * 1.7); ctx.quadraticCurveTo(0, -r * 1.6, r * .84, -r * 1.7); ctx.lineTo(r * .85, -r * 1.43); ctx.quadraticCurveTo(0, -r * 1.31, -r * .85, -r * 1.43); ctx.closePath(); ctx.fill();
   ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(-r * .83, -r * 1.665); ctx.quadraticCurveTo(0, -r * 1.565, r * .83, -r * 1.665); ctx.lineTo(r * .84, -r * 1.47); ctx.quadraticCurveTo(0, -r * 1.35, -r * .84, -r * 1.47); ctx.closePath(); ctx.fill();
   ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(0, -r * 1.51, r * .25, r * .165, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#FFE9B0"; ctx.lineWidth = 1.2; ctx.stroke();
 `);
   swap(/  \/\/ ochre shawl over the right shoulder[\s\S]*?(?=  \/\/ neck and rudraksha mala)/, `  {
-    ctx.fillStyle = SHAWL; ctx.beginPath(); ctx.moveTo(-r * 1.22, -r * 2.9); ctx.quadraticCurveTo(-r * .7, -r * 3.12, -r * .3, -r * 3.06); ctx.quadraticCurveTo(0, -r * 2.72, r * .3, -r * 3.06);
-    ctx.quadraticCurveTo(r * .7, -r * 3.12, r * 1.22, -r * 2.9); ctx.quadraticCurveTo(r * .8, -r * 2.62, 0, -r * 2.5); ctx.quadraticCurveTo(-r * .8, -r * 2.62, -r * 1.22, -r * 2.9); ctx.fill();
+    ctx.fillStyle = SHAWL; ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 2.82); ctx.quadraticCurveTo(-r * .8, -r * 3.02, -r * .42, -r * 3.12); ctx.quadraticCurveTo(0, -r * 2.72, r * .42, -r * 3.12);
+    ctx.quadraticCurveTo(r * .8, -r * 3.02, r * 1.2, -r * 2.82); ctx.quadraticCurveTo(r * .8, -r * 2.62, 0, -r * 2.5); ctx.quadraticCurveTo(-r * .8, -r * 2.62, -r * 1.2, -r * 2.82); ctx.fill();
     ctx.strokeStyle = "rgba(255,230,180,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 2.84); ctx.quadraticCurveTo(-r * .7, -r * 2.66, 0, -r * 2.56); ctx.quadraticCurveTo(r * .7, -r * 2.66, r * 1.1, -r * 2.84); ctx.stroke();
-    ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(0, -r * 2.2, r * .47, r * .31, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.save(); ctx.translate(tw * r, 0); ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(0, -r * 2.2, r * .47, r * .31, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
     ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(0, -r * 2.13, r * .25, r * .08, 0, 0, Math.PI); ctx.fill();
-    ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(-r * .08, -r * 2.15); ctx.quadraticCurveTo(-r * .12, -r * 2.29, 0, -r * 2.44); ctx.quadraticCurveTo(r * .12, -r * 2.29, r * .08, -r * 2.15); ctx.fill();
+    ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(-r * .08, -r * 2.15); ctx.quadraticCurveTo(-r * .12, -r * 2.29, 0, -r * 2.44); ctx.quadraticCurveTo(r * .12, -r * 2.29, r * .08, -r * 2.15); ctx.fill(); ctx.restore();
   }
 `);
   swap(/Math\.sin\(a\) \* r \* \.75, r \* \.055/, 'Math.sin(a) * r * .44, r * .055'); swap(/  ctx\.fillStyle = "rgba\(255,200,150,\.35\)"; for \(let i = 0; i <= 14; i \+= 2\)[^\n]*\n[^\n]*guru bead\n[^\n]*\n/, '');
   swap(/  const seated = pose !== "stand", arms = [^\n]*\n/, `  const seated = pose !== "stand", arms = !seated && g && LIMBS[g];
-  { const c = window.__p.cape || {}, len = c.len == null ? (seated ? 2.9 : .55) : c.len, w = c.w || 1.45, side = c.side || 0, f = c.f || 0, end = -r * len, wob = k => Math.sin(f + k) * r * .16;
-    ctx.save(); if (seated) ctx.translate(0, r * .72); else if (window.__p.land != null) ctx.translate(0, r * .82); const y1 = seated ? -r * 1.02 : end;
+  { const c = window.__p.cape || {}, len = c.len == null ? (seated ? 2.9 : .55) : c.len, low = pet.low || 0, w = c.w || 1.45, side = c.side || 0, f = c.f || 0, end = -r * len, wob = k => Math.sin(f + k) * r * .16;
+    ctx.save(); if (low) ctx.translate(0, r * .72 * low); else if (window.__p.land != null) ctx.translate(0, r * .82); const y1 = low ? -r * (.55 + .47 * low) : end;
     const g1 = ctx.createLinearGradient(0, -r * 3, 0, y1); g1.addColorStop(0, SHAWL_D); g1.addColorStop(1, SHAWL); ctx.fillStyle = g1;
-    ctx.beginPath(); ctx.moveTo(-r * 1.2, -r * 2.92); ctx.quadraticCurveTo(-r * (w + .05) + side * r * .5, (y1 - r * 2.9) / 2, -r * w + side * r + wob(0), y1 + wob(1));
+    ctx.beginPath(); ctx.moveTo(-r * 1.06, -r * 2.84); ctx.quadraticCurveTo(-r * (w + .05) + side * r * .5, (y1 - r * 2.9) / 2, -r * w + side * r + wob(0), y1 + wob(1));
     for (let i = 0; i < 4; i++) { const a = -w + (i + .5) * w / 2, b = -w + (i + 1) * w / 2; ctx.quadraticCurveTo(a * r + side * r, y1 + r * .16 + wob(i + 1), b * r + side * r + (i === 3 ? wob(3) : 0), y1 + wob(i + 2)); }
-    ctx.quadraticCurveTo(r * (w + .05) + side * r * .5, (y1 - r * 2.9) / 2, r * 1.2, -r * 2.92); ctx.closePath(); ctx.fill();
+    ctx.quadraticCurveTo(r * (w + .05) + side * r * .5, (y1 - r * 2.9) / 2, r * 1.06, -r * 2.84); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(90,50,15,.35)"; ctx.lineWidth = 1; for (const q of [-.6, -.2, .25, .65]) { ctx.beginPath(); ctx.moveTo(q * r, -r * 2.8); ctx.quadraticCurveTo(q * r * w + side * r * .4, (y1 - r * 2.8) / 2, q * r * w * 1.1 + side * r + wob(q * 3), y1); ctx.stroke(); }
     ctx.restore(); }
 `);
   swap(/LIMBS\.yawn = LIMBS\.stretch;/, `LIMBS.yawn = LIMBS.stretch;
-LIMBS.fly = [[[-1.1, -2.85], [-1.28, -2.15], [-1.1, -1.55]], [[1.1, -2.85], [1.22, -3.8], [1.0, -5.2]]];
-LIMBS.drop = [[[-1.1, -2.85], [-1.75, -2.5], [-2.0, -1.9]], [[1.1, -2.85], [1.95, -3.1], [1.5, -4.0]]];
-LIMBS.hero = [[[-1.1, -2.85], [-1.8, -2.25], [-1.0, -1.7]], [[1.1, -2.85], [1.8, -2.25], [1.0, -1.7]]];
+LIMBS.fly = [[[-1.1, -2.85], [-1.28, -2.15], [-1.1, -1.55]], [[1.1, -2.85], [1.9, -3.6], [1.36, -4.3]]];
+LIMBS.drop = [[[-1.1, -2.85], [-1.75, -2.5], [-2.0, -1.9]], [[1.1, -2.85], [2.4, -2.9], [1.95, -3.75]]];
+LIMBS.hero = [[[-1.1, -2.85], [-2.4, -2.25], [-1.06, -1.72]], [[1.1, -2.85], [2.4, -2.25], [1.06, -1.72]]];
 LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5, -2.05], [.62, -2.0]]];`);
   // The landing. d: dust and shock 0..1, cape: 0 thrown up .. 1 settled, up: head 0 bowed .. 1 looking at you. Drawn in units of r, ground at y = 0.
   swap(/function drawMe\(t\) \{/, `function drawLanding(p, t) {
@@ -116,7 +118,9 @@ LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5
   // front leg: foot planted, knee up; the kurta falls over the thigh
   line(go([[-.45, -1.1], [.52, -1.42], [.42, -.3]], [[.1, -1.2], [.42, -.8], [.42, -.3]]), .54, PAJAMA, "#C4BBA5"); line([[.45, -.6], [.42, -.26]], .46, BOOT, BOOT_D); band([.465, -.78], [.45, -.64]);
   ctx.fillStyle = BOOT; ctx.beginPath(); ctx.roundRect(.18 * r, -.26 * r, r * .76, r * .2, r * .08); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(.14 * r, -.08 * r, r * .8, r * .08);
-  ctx.fillStyle = KURTA; blob(go([[-1.15, -1.5], [-.5, -1.95], [.35, -1.72], [.72, -1.5], [.5, -1.18], [.1, -.98], [-.35, -.72], [-.95, -.62], [-1.25, -.75], [-1.35, -1.2], [-1.15, -1.5]], [[-.7, -1.5], [-.2, -1.7], [.3, -1.65], [.75, -1.4], [.78, -1.1], [.78, -.85], [.4, -.7], [-.2, -.66], [-.7, -.75], [-.76, -1.1], [-.7, -1.5]])); ctx.strokeStyle = "rgba(190,170,120,.8)"; ctx.lineWidth = 1; if (!u) { ctx.beginPath(); ctx.moveTo(...P(.46, -1.2)); ctx.quadraticCurveTo(...P(.1, -1.0), ...P(-.35, -.76)); ctx.quadraticCurveTo(...P(-.95, -.66), ...P(-1.2, -.78)); ctx.stroke(); }
+  { const K = go([[-1.15, -1.5], [-.5, -1.95], [.35, -1.72], [.72, -1.5], [.5, -1.18], [.1, -.98], [-.35, -.72], [-.95, -.62], [-1.25, -.75], [-1.35, -1.2], [-1.15, -1.5]], [[-.66, -1.42], [-.2, -1.62], [.3, -1.62], [.66, -1.46], [.74, -1.2], [.76, -.98], [.3, -.84], [-.2, -.84], [-.72, -.9], [-.7, -1.15], [-.66, -1.42]]); ctx.fillStyle = KURTA; blob(K);
+    ctx.strokeStyle = "rgba(120,92,52,.2)"; ctx.lineWidth = 1.1; for (const q of [.25, .5, .75]) { ctx.beginPath(); ctx.moveTo(...P(mix(K[0][0], K[3][0], q), mix(K[0][1], K[3][1], q) - .02)); ctx.lineTo(...P(mix(K[8][0], K[5][0], q), mix(K[8][1], K[5][1], q) - .02)); ctx.stroke(); }
+    ctx.strokeStyle = GOLD; ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(...P(...K[5])); ctx.quadraticCurveTo(...P(...K[6]), ...P(...mixP(K[6], K[7], .5))); ctx.quadraticCurveTo(...P(...K[7]), ...P(...K[8])); ctx.stroke(); }
   // head: bowed over the fist, then up. The mala swings free.
   const hx = mix(mix(1.62, 1.5, L.up), .45, u), hy = mix(mix(-2.72, -3.12, L.up), -4.35, u), nx = mix(1.18, .4, u), ny = mix(-2.5, -3.5, u), mx = mix(1.02, .36, u), my = mix(-2.1, -3.15, u);
   ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.ellipse(nx * r, ny * r, r * .32, r * .36, .8, 0, 7); ctx.fill();
@@ -132,7 +136,7 @@ function drawMe(t) { if (window.__p.land) return drawLanding(window.__p, t);`);
   swap(/function drawFront\(r, t, g\) \{/, `function drawFront(r, t, g) {
   if (g === "diya") { const D = window.__p.diya, k = BODY_SX / BODY_SY, pts = window.__diya; ctx.save(); ctx.scale(1, k); ctx.translate(0, -D.rise * r * 1.5); ctx.globalAlpha = D.a; ctx.lineCap = ctx.lineJoin = "round";
     const X = q => q[0] * r, Y = q => q[1] * r / k, n = Math.max(1, Math.round(D.k * (pts.length - 1)));
-    if (D.glow > 0) { const c = [2.15 * r, -3.35 * r / k], q = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r * 2); q.addColorStop(0, "rgba(255,214,120," + .75 * D.glow + ")"); q.addColorStop(1, "rgba(255,170,60,0)"); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(c[0], c[1], r * 2, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,176,60," + .8 * D.glow + ")"; ctx.beginPath(); pts.slice(0, window.__flame).forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](X(q), Y(q))); ctx.fill(); ctx.fillStyle = "rgba(176,92,40," + .75 * D.glow + ")"; ctx.beginPath(); pts.slice(window.__flame).forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](X(q), Y(q))); ctx.fill(); }
+    if (D.glow > 0) { const c = [2.5 * r, -3.7 * r / k], q = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r * 2); q.addColorStop(0, "rgba(255,214,120," + .75 * D.glow + ")"); q.addColorStop(1, "rgba(255,170,60,0)"); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(c[0], c[1], r * 2, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,176,60," + .8 * D.glow + ")"; ctx.beginPath(); pts.slice(0, window.__flame).forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](X(q), Y(q))); ctx.fill(); ctx.fillStyle = "rgba(176,92,40," + .75 * D.glow + ")"; ctx.beginPath(); pts.slice(window.__flame).forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](X(q), Y(q))); ctx.fill(); }
     for (const [w, c] of [[.34, "rgba(255,170,60,.35)"], [.17, "rgba(255,205,100,.9)"], [.07, "#FFFDF0"]]) { ctx.strokeStyle = c; ctx.lineWidth = r * w; ctx.beginPath(); for (let i = 0; i <= n; i++) ctx[i && i !== window.__flame ? "lineTo" : "moveTo"](X(pts[i]), Y(pts[i])); ctx.stroke(); }
     if (D.k < 1) { const q = pts[n], z = ctx.createRadialGradient(X(q), Y(q), 0, X(q), Y(q), r * .55); z.addColorStop(0, "#FFFFFF"); z.addColorStop(.4, "rgba(255,225,140,.9)"); z.addColorStop(1, "rgba(255,190,80,0)"); ctx.fillStyle = z; ctx.beginPath(); ctx.arc(X(q), Y(q), r * .55, 0, 7); ctx.fill(); }
     ctx.restore(); return; }
@@ -141,43 +145,49 @@ function drawMe(t) { if (window.__p.land) return drawLanding(window.__p, t);`);
     ctx.strokeStyle = "rgba(255,244,205,.95)"; ctx.lineWidth = 1.3; for (let i = 0; i < 6; i++) { const a = i * 1.047 + o * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * .9, Y + Math.sin(a) * R * .9); ctx.lineTo(Math.cos(a) * R * 1.35, Y + Math.sin(a) * R * 1.35); ctx.stroke(); } ctx.restore(); return; }`);
 }
 const TAU = Math.PI * 2, A = {};
-const FLAME = Array.from({ length: 21 }, (_, i) => { const a = -Math.PI / 2 + i / 20 * TAU, w = Math.sin(a) < 0 ? .3 * (1 - Math.pow(-Math.sin(a), 1.6) * .75) : .3; return [2.15 + Math.cos(a) * w, -3.6 + Math.sin(a) * (Math.sin(a) < 0 ? .42 : .2)]; });
-const BOWL = Array.from({ length: 21 }, (_, i) => { const k = i / 20; return k < .6 ? [2.15 - .72 * Math.cos(k / .6 * Math.PI), -3.3 + .36 * Math.sin(k / .6 * Math.PI)] : [2.87 - 1.44 * (k - .6) / .4, -3.3 + .05 * Math.sin((k - .6) / .4 * Math.PI)]; });
+// in-betweens: from standing into a pose (played backwards on the way out)
+const into = (n, pose, more = () => ({})) => Array.from({ length: n }, (_, i) => { const k = (i + 1) / (n + 1); return Object.assign({}, pose, { from: { cape: pose.cape }, into: k }, more(k)); });
+const FLAME = Array.from({ length: 21 }, (_, i) => { const a = -Math.PI / 2 + i / 20 * TAU, w = Math.sin(a) < 0 ? .3 * (1 - Math.pow(-Math.sin(a), 1.6) * .75) : .3; return [2.5 + Math.cos(a) * w, -3.95 + Math.sin(a) * (Math.sin(a) < 0 ? .42 : .2)]; });
+const BOWL = Array.from({ length: 21 }, (_, i) => { const k = i / 20; return k < .6 ? [2.5 - .72 * Math.cos(k / .6 * Math.PI), -3.65 + .36 * Math.sin(k / .6 * Math.PI)] : [3.22 - 1.44 * (k - .6) / .4, -3.65 + .05 * Math.sin((k - .6) / .4 * Math.PI)]; });
 const DIYA = [...FLAME, ...BOWL];
-A.idle = [{}, { blink: 1 }, { lx: -.9 }, { lx: .9 }, { expr: 'smile' }];
+A.idle = [{}, { blink: 1 }, { lx: -.9 }, { lx: .9 }, { expr: 'smile' }, { lx: -.45 }, { lx: .45 }, { lid: .26 }];
 A.walkl = Array.from({ length: 16 }, (_, i) => ({ walk: -1, lx: -.9, phase: i / 16 * TAU }));
 A.walkr = Array.from({ length: 16 }, (_, i) => ({ walk: 1, lx: .9, phase: i / 16 * TAU }));
-A.talk = [.02, .12, .2, .27, .42, .5].map(t => ({ talk: 1, t }));
-A.wave = Array.from({ length: 6 }, (_, i) => ({ wave: 1, expr: 'smile', t: i / 6 * TAU / 18 }));
+A.wave = Array.from({ length: 6 }, (_, i) => ({ wave: 1, expr: 'smile', t: i / 6 * TAU / 12.5 }));
 A.namaste = [{ g: 'namaste', expr: 'calm' }];
 A.laugh = Array.from({ length: 4 }, (_, i) => ({ g: 'laugh', expr: 'laugh', t: i / 4 * Math.PI / 15 }));
 A.stretch = [{ g: 'stretch', expr: 'yawn' }];
 A.think = [{ g: 'think', expr: 'thoughtful' }];
 A.sip = Array.from({ length: 8 }, (_, i) => ({ g: 'sip', expr: 'calm', t: i / 8 / .45 }));
-A.dangle = Array.from({ length: 6 }, (_, i) => ({ g: 'stretch', expr: 'surprised', walk: .2, phase: i / 6 * TAU }));
+A.dangle = Array.from({ length: 6 }, (_, i) => { const q = Math.sin(i / 6 * TAU); return { g: 'stretch', expr: 'surprised', legs: [[.12 + .22 * q, .3 - .25 * q], [-.12 + .22 * q, -.3 - .25 * q]], point: .9 }; });
 A.chant = [{ mode: 'chant' }];
-A.sit = [{ mode: 'sit', expr: 'soft' }, { mode: 'sit', expr: 'soft', blink: 1 }];
+A.sit = [{ mode: 'sit', expr: 'soft' }, { mode: 'sit', expr: 'soft', blink: 1 }, { mode: 'sit', expr: 'soft', lid: .24 }];
 A.write = Array.from({ length: 4 }, (_, i) => ({ mode: 'write', ly: 1, ink: .3 + i * .15, t: i / 4 * TAU / 7 }));
 A.study = Array.from({ length: 4 }, (_, i) => ({ mode: 'study', ly: 1, t: i / 4 * TAU / 7 }));
+for (const g of ['stretch', 'think', 'sip', 'namaste']) A['to' + g] = into(5, A[g][0]);
+{ const said = 'asemosasmeusam', up = q => into(5, { g: 'say0', talk: q }).map((f, i) => Object.assign(f, q ? { talk: 'mase'[i % 4] } : {}));   // his hand comes up (0-4), he talks (5-18, loops), it goes down again (19-23)
+  A.talk = [...up('a'), ...Array.from(said, (q, i) => ({ g: 'say0', talk: q, t: .35 + i / said.length * TAU / 3.1 })), ...up('').reverse()]; }
+A.tosit = into(7, { mode: 'sit', expr: 'soft' }, k => ({ low: k * k * (3 - 2 * k) }));
 if (SUPER) {
+  A.tohero = into(5, { g: 'hero', expr: 'serious', cape: { len: .42, w: 1.75, f: 0, side: .35 } }, k => ({ cape: { len: .55 - .13 * k, w: 1.45 + .3 * k, side: .35 * k } }));
   const cyc = (n, fn) => Array.from({ length: n }, (_, i) => fn(i / n * TAU, i));
   const S1 = Math.sin;
-  A.fly = cyc(12, f => ({ g: 'fly', expr: 'serious', ly: -1, legs: [.03 + .02 * S1(f), -.16 - .03 * S1(f)], cape: { len: -1.7 + .12 * S1(f), w: .95 + .06 * S1(f + 1), f, side: .1 * S1(f) } }));
-  A.hover = cyc(16, f => ({ g: 'hero', expr: 'smile', legs: [.07 + .05 * S1(f), -.05 + .07 * S1(f + 1.2)], cape: { len: .05 + .12 * S1(f), w: 1.6 + .1 * S1(f + 2), f, side: .3 * S1(f) } }));
+  A.fly = cyc(12, f => ({ g: 'fly', expr: 'serious', ly: -1, legs: [[-.02 + .02 * S1(f), .04], [-.2 - .03 * S1(f), .42 + .04 * S1(f)]], point: .9, cape: { len: -1.7 + .12 * S1(f), w: .95 + .06 * S1(f + 1), f, side: .1 * S1(f) } }));
+  A.hover = cyc(16, f => ({ g: 'hero', expr: 'smile', legs: [[.08 + .03 * S1(f), -.06], [-.24 + .04 * S1(f + 1.2), .5]], point: .6, cape: { len: .05 + .12 * S1(f), w: 1.6 + .1 * S1(f + 2), f, side: .3 * S1(f) } }));
   A.hero = cyc(16, f => ({ g: 'hero', expr: 'serious', cape: { len: .42 + .1 * S1(f), w: 1.75, f, side: .35 + .15 * S1(f) } }));
-  A.drop = cyc(10, f => ({ g: 'drop', expr: 'serious', ly: 1, legs: [.05 + .03 * S1(f * 2), -.12], cape: { len: 5.5 + .15 * S1(f), w: 1.25 + .08 * S1(f + 1), f, side: .12 * S1(f) } }));
+  A.drop = cyc(10, f => ({ g: 'drop', expr: 'serious', ly: 1, legs: [[.12 + .03 * S1(f * 2), -.12], [-.62, 1.0 + .04 * S1(f)]], point: .55, cape: { len: 5.5 + .15 * S1(f), w: 1.25 + .08 * S1(f + 1), f, side: .12 * S1(f) } }));
   A.rise = Array.from({ length: 8 }, (_, i) => { const k = (i + 1) / 8, u = k * k * (3 - 2 * k); return { land: { t: 2 + i / 20, d: 1, cape: 1, up: 1, dip: 0, glow: 0, crack: 0, flash: 0, u }, expr: 'serious' }; });
-  for (const [k, q] of [['clingl', -1], ['clingr', 1]]) A[k] = cyc(8, f => { const near = [[q * 1.1, -2.85], [q * 1.45, -2.45], [q * 1.62, -2.95]], far = [[-q * 1.1, -2.85], [q * .5, -3.05], [q * 1.6, -3.75]], legs = [-q * (.3 + .03 * S1(f)), -q * (.52 - .03 * S1(f))];
-    return { g: 'cling', arms: q < 0 ? [near, far] : [far, near], legs: q < 0 ? legs.slice().reverse() : legs, lx: -q * .9, expr: 'smile', cape: { len: .25 + .1 * S1(f), w: 1.35, f, side: -q * (.55 + .12 * S1(f)) } }; });
+  for (const [k, q] of [['clingl', -1], ['clingr', 1]]) A[k] = cyc(8, f => { const hold = [[q * 1.1, -2.85], [q * 1.2, -2.2], [q * 1.72, -3.5]], free = [[-q * 1.1, -2.85], [-q * 2.4, -2.25], [-q * 1.06, -1.72]], w = .03 * S1(f), near = [-q * (.95 + w), q * 1.0], far = [-q * (.5 - w), q * .1];   // one hand on the edge, one on the hip, a foot braced
+    return { g: 'cling', arms: q < 0 ? [hold, free] : [free, hold], legs: q < 0 ? [near, far] : [far, near], toes: q, point: .1, lx: -q * .9, expr: 'smile', cape: { len: .25 + .1 * S1(f), w: 1.35, f, side: -q * (.55 + .12 * S1(f)) } }; });
   A.diya = Array.from({ length: 28 }, (_, i) => { const k = Math.min(1, i / 17), g = Math.max(0, Math.min(1, (i - 16) / 4)), rise = Math.max(0, (i - 21) / 6) ** 1.6, q = DIYA[Math.round(k * (DIYA.length - 1))], d = Math.max(0, Math.min(1, (i - 17) / 4)), hand = [q[0] - .3 + (1.45 - q[0] + .3) * d, q[1] + .12 + (-2.0 - q[1] - .12) * d];
-    return { g: 'diya', arms: [[[-1.1, -2.85], [-1.8, -2.25], [-1.0, -1.7]], [[1.1, -2.85], [(1.1 + hand[0]) / 2 + .3, (-2.85 + hand[1]) / 2 + .38], hand]], lx: i > 24 ? 0 : .9, ly: i > 21 ? -.8 : -.3, expr: i > 17 ? 'smile' : 'calm', diya: { k, glow: g, rise, a: 1 - Math.max(0, (i - 23) / 4.5) }, cape: { len: .45, f: i / 14 * TAU, side: -.2 } }; });
+    return { g: 'diya', arms: [[[-1.1, -2.85], [-2.4, -2.25], [-1.06, -1.72]], [[1.1, -2.85], [1.5, -1.6], hand]], lx: i > 24 ? 0 : .9, ly: i > 21 ? -.8 : -.3, expr: i > 17 ? 'smile' : 'calm', diya: { k, glow: g, rise, a: 1 - Math.max(0, (i - 23) / 4.5) }, cape: { len: .45, f: i / 14 * TAU, side: -.2 } }; });
   const out = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2.2, soft = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   A.land = Array.from({ length: 30 }, (_, i) => { const t = i / 15, up = soft((t - 1.0) / .4);
     return { land: { t, d: out(t / .62), cape: t < .07 ? -.1 : soft((t - .05) / .62) * 1.0, up, dip: Math.exp(-t * 7) * Math.cos(t * 15), glow: t < .05 ? 1 : Math.max(0, 1 - (t - .05) / 1.35) ** 1.2, crack: 1 - soft((t - .75) / .7), flash: Math.max(0, 1 - t / .15) }, expr: 'serious', ly: up < .5 ? 1 : 0 }; });
   A.power = cyc(16, (f, i) => ({ g: 'power', expr: 'serious', orb: i < 11 ? i / 10 : 1 - (i - 10) * .07, cape: { len: .4, w: 1.7, f } }));
   A.dashl = cyc(12, f => ({ walk: -1, lx: -.9, expr: 'smile', phase: f, cape: { len: 1.2, w: 1.1, f, side: 1.5 } }));
   A.dashr = cyc(12, f => ({ walk: 1, lx: .9, expr: 'smile', phase: f, cape: { len: 1.2, w: 1.1, f, side: -1.5 } }));
-  A.idle.forEach(q => q.cape = { len: .5 }); for (const k of ['walkl', 'walkr']) A[k].forEach((q, i) => q.cape = { len: .6, f: i / 16 * TAU, side: k === 'walkl' ? .3 : -.3 });
+  A.idle.forEach(q => q.cape = { len: .5 }); for (const g of ['stretch', 'think', 'sip', 'namaste']) A['to' + g].forEach(q => { delete q.from.cape; }); A.talk.forEach(q => { q.cape = { len: .5 }; if (q.from) q.from.cape = { len: .5 }; }); for (const k of ['walkl', 'walkr']) A[k].forEach((q, i) => q.cape = { len: .6, f: i / 16 * TAU, side: k === 'walkl' ? .3 : -.3 });
 }
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
