@@ -20,16 +20,34 @@ swap(/requestAnimationFrame\(frame\);\s*\nconnect\(\);/, `window.__shot = p => {
   mode = p.mode ? { kind: p.mode, seated: true, ink: p.ink || 0 } : null;
   drawMe(p.t || .35); return cv.toDataURL('image/png'); };`);
 swap(/ctx\.rotate\(sd \* sw \* \.25\);/, 'ctx.rotate(window.__p.legs ? window.__p.legs[sd < 0 ? 0 : 1] : sd * sw * .25);');
-if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest
+if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest, a belt, gauntlets and boots
+  swap(/HEM = \.64,/, 'HEM = .96,');
+  swap(/const SKIN = /, 'const GOLD = "#E6AA35", GOLD_D = "#A06A1C", BOOT = "#9A5427", BOOT_D = "#6E3816", SKIN = ');
+  swap(/function forearm\(r, ex, ey, cx, cy, hx, hy\) \{/, `function forearm(r, ex, ey, cx, cy, hx, hy) {
+  const wx = cx + (hx - cx) * .72, wy = cy + (hy - cy) * .72;
+  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.arc(hx, hy, r * .21, 0, 7); ctx.fill(); ctx.strokeStyle = SKIN_D; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(hx, hy, r * .21, -.6, .9); ctx.stroke();
+  ctx.lineCap = "round"; for (const [c, w] of [[GOLD_D, .42], [GOLD, .33]]) { ctx.strokeStyle = c; ctx.lineWidth = r * w; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(wx, wy); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,246,210,.75)"; ctx.lineWidth = r * .07; ctx.beginPath(); ctx.moveTo(cx - r * .06, cy); ctx.lineTo(wx - r * .06, wy); ctx.stroke(); return;`);
+  swap(/function shoe\(r, far\) \{[^\n]*/, `function shoe(r, far) {
+  ctx.fillStyle = far ? BOOT_D : BOOT; ctx.beginPath(); ctx.moveTo(-r * .25, -r * .56); ctx.lineTo(r * .25, -r * .56); ctx.lineTo(r * .19, -r * .16); ctx.quadraticCurveTo(r * .42, -r * .12, r * .4, r * .03); ctx.lineTo(-r * .2, r * .03); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = GOLD; ctx.fillRect(-r * .27, -r * .62, r * .54, r * .1); ctx.fillStyle = "rgba(255,220,170,.22)"; ctx.fillRect(-r * .15, -r * .5, r * .08, r * .36); ctx.fillStyle = "#4A2510"; ctx.fillRect(-r * .21, r * .01, r * .62, r * .04); return;`);
+  swap(/ctx\.fillStyle = SKIN; ctx\.beginPath\(\); ctx\.ellipse\(-r \* \.78, -r \* \.12/, 'ctx.fillStyle = BOOT; ctx.beginPath(); ctx.ellipse(-r * .78, -r * .12');
+  swap(/  \/\/ placket, buttons and embroidery[\s\S]*?(?=  \/\/ ochre shawl over)/, `  ctx.strokeStyle = "rgba(200,140,40,.9)"; ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(-r * .87, -r * 1.0); ctx.quadraticCurveTo(0, -r * .93, r * .87, -r * 1.0); ctx.stroke();
+  for (const sd of [-1, 1]) { ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.moveTo(sd * r * 1.2, -r * 2.55); ctx.bezierCurveTo(sd * r * 1.1, -r * 2.2, sd * r * .92, -r * 1.9, sd * r * .81, -r * 1.6); ctx.lineTo(sd * r * .6, -r * 1.6); ctx.quadraticCurveTo(sd * r * .8, -r * 2.05, sd * r * 1.2, -r * 2.55); ctx.fill(); }   // side panels, drawing the waist in
+  ctx.fillStyle = GOLD_D; ctx.beginPath(); ctx.moveTo(-r * .84, -r * 1.7); ctx.quadraticCurveTo(0, -r * 1.6, r * .84, -r * 1.7); ctx.lineTo(r * .85, -r * 1.43); ctx.quadraticCurveTo(0, -r * 1.31, -r * .85, -r * 1.43); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = GOLD; ctx.beginPath(); ctx.moveTo(-r * .83, -r * 1.665); ctx.quadraticCurveTo(0, -r * 1.565, r * .83, -r * 1.665); ctx.lineTo(r * .84, -r * 1.47); ctx.quadraticCurveTo(0, -r * 1.35, -r * .84, -r * 1.47); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(0, -r * 1.51, r * .25, r * .165, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#FFE9B0"; ctx.lineWidth = 1.2; ctx.stroke();
+`);
   swap(/  \/\/ ochre shawl over the right shoulder[\s\S]*?(?=  \/\/ neck and rudraksha mala)/, `  {
     ctx.fillStyle = SHAWL; ctx.beginPath(); ctx.moveTo(-r * 1.22, -r * 2.9); ctx.quadraticCurveTo(-r * .7, -r * 3.12, -r * .3, -r * 3.06); ctx.quadraticCurveTo(0, -r * 2.72, r * .3, -r * 3.06);
     ctx.quadraticCurveTo(r * .7, -r * 3.12, r * 1.22, -r * 2.9); ctx.quadraticCurveTo(r * .8, -r * 2.62, 0, -r * 2.5); ctx.quadraticCurveTo(-r * .8, -r * 2.62, -r * 1.22, -r * 2.9); ctx.fill();
     ctx.strokeStyle = "rgba(255,230,180,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-r * 1.1, -r * 2.84); ctx.quadraticCurveTo(-r * .7, -r * 2.66, 0, -r * 2.56); ctx.quadraticCurveTo(r * .7, -r * 2.66, r * 1.1, -r * 2.84); ctx.stroke();
-    ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(0, -r * 1.62, r * .42, r * .27, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(0, -r * 1.55, r * .22, r * .07, 0, 0, Math.PI); ctx.fill();
-    ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(-r * .07, -r * 1.57); ctx.quadraticCurveTo(-r * .1, -r * 1.7, 0, -r * 1.83); ctx.quadraticCurveTo(r * .1, -r * 1.7, r * .07, -r * 1.57); ctx.fill();
+    ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(0, -r * 2.2, r * .47, r * .31, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(0, -r * 2.13, r * .25, r * .08, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(-r * .08, -r * 2.15); ctx.quadraticCurveTo(-r * .12, -r * 2.29, 0, -r * 2.44); ctx.quadraticCurveTo(r * .12, -r * 2.29, r * .08, -r * 2.15); ctx.fill();
   }
 `);
+  swap(/Math\.sin\(a\) \* r \* \.75, r \* \.055/, 'Math.sin(a) * r * .44, r * .055'); swap(/  ctx\.fillStyle = "rgba\(255,200,150,\.35\)"; for \(let i = 0; i <= 14; i \+= 2\)[^\n]*\n[^\n]*guru bead\n[^\n]*\n/, '');
   swap(/  const seated = pose !== "stand", arms = [^\n]*\n/, `  const seated = pose !== "stand", arms = !seated && g && LIMBS[g];
   { const c = window.__p.cape || {}, len = c.len == null ? (seated ? 2.9 : .55) : c.len, w = c.w || 1.45, side = c.side || 0, f = c.f || 0, end = -r * len, wob = k => Math.sin(f + k) * r * .16;
     ctx.save(); if (seated) ctx.translate(0, r * .72); else if (window.__p.land != null) ctx.translate(0, r * .82); const y1 = seated ? -r * 1.02 : end;
@@ -50,6 +68,7 @@ LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5
   const r = pet.r, L = p.land, u = L.u || 0, P = (x, y) => [x * r, y * r], mix = (a, b, k) => a + (b - a) * k;
   const go = (a, b) => a.map((q, i) => [mix(q[0], b[i][0], u), mix(q[1], b[i][1], u)]);
   const line = (pts, w, col, edge) => { ctx.lineCap = ctx.lineJoin = "round"; for (const [c, k] of [[edge, w + .09], [col, w]]) { ctx.strokeStyle = c; ctx.lineWidth = r * k; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(...P(...q)) : ctx.moveTo(...P(...q))); ctx.stroke(); } };
+  const band = (a, b) => { ctx.lineCap = "butt"; ctx.strokeStyle = GOLD; ctx.lineWidth = r * .6; ctx.beginPath(); ctx.moveTo(...P(...a)); ctx.lineTo(...P(...b)); ctx.stroke(); ctx.lineCap = "round"; };
   const blob = pts => { ctx.beginPath(); ctx.moveTo(...P(...pts[0])); for (let i = 1; i < pts.length; i += 2) ctx.quadraticCurveTo(...P(...pts[i]), ...P(...pts[i + 1])); ctx.closePath(); ctx.fill(); };
   const fist = (x, y, R) => { ctx.fillStyle = SKIN; ctx.strokeStyle = SKIN_D; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect((x - R) * r, (y - R * .85) * r, R * 2 * r, R * 1.75 * r, R * .55 * r); ctx.fill(); ctx.stroke(); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo((x + i * R * .5) * r, (y + R * .15) * r); ctx.lineTo((x + i * R * .5) * r, (y + R * .75) * r); ctx.stroke(); } };
   ctx.save(); ctx.translate(pet.x, ground());
@@ -80,30 +99,31 @@ LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5
   blob(capeAt([[1.25, -2.75], [mix(.7, -.95, c), mix(-4.6, -3.05, c) + wv(3, .16)], T[0], [mix(-1.2, -2.4, c), mix(-4.7, -.32, c)], T[1], [mix(-2.0, -1.6, c), mix(-3.9, -.25, c)], T[2], [mix(-1.2, -.7, c), mix(-2.6, -1.1, c)], [.35, -1.75], [.8, -2.2], [1.25, -2.75]]));
   ctx.strokeStyle = "rgba(90,50,15,.4)"; ctx.lineWidth = 1; for (const k of [.3, .65]) { ctx.beginPath(); ctx.moveTo(...P(.9 - k * .5, -2.6 + k * .4)); ctx.quadraticCurveTo(...P(mix(0, -.8, c) - k * .4, mix(-3.9, -2.2, c) + k * .5), ...P(mix(T[0][0], T[2][0], k), mix(T[0][1], T[2][1], k))); ctx.stroke(); }
   // arm flung up and back
-  line(go([[.55, -2.72], [-.55, -3.2], [-1.35, -3.62]], [[-.5, -3.0], [-1.15, -2.45], [-1.0, -1.85]]), .46, KURTA_D, "#C9C1AE"); line(go([[-1.35, -3.62], [-1.75, -3.84]], [[-1.0, -1.85], [-.85, -1.65]]), .2, SKIN_D, SKIN_D); fist(mix(-1.88, -.8, u), mix(-3.9, -1.55, u), .2);
+  line(go([[.55, -2.72], [-.2, -3.05]], [[-.5, -3.0], [-.95, -2.6]]), .66, KURTA_D, "#C9C1AE"); line(go([[.2, -2.87], [-.55, -3.2], [-1.0, -3.43]], [[-.6, -2.9], [-1.15, -2.45], [-1.05, -2.05]]), .5, KURTA_D, "#C9C1AE"); line(go([[-1.0, -3.43], [-1.62, -3.76]], [[-1.05, -2.05], [-.9, -1.72]]), .36, GOLD, GOLD_D); fist(mix(-1.88, -.8, u), mix(-3.9, -1.55, u), .23);
   // back leg: knee on the ground, shin stretched out behind
-  line(go([[-.75, -1.15], [-1.0, -.27], [-2.3, -.2]], [[-.35, -1.2], [-.42, -.75], [-.5, -.28]]), .46, PAJAMA, "#C4BBA5"); ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.ellipse(mix(-2.62, -.42, u) * r, mix(-.2, -.13, u) * r, r * .25, r * .13, -.15, 0, 7); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(mix(-2.78, -.64, u) * r, -.1 * r, r * .36, r * .07);
+  line(go([[-.75, -1.15], [-1.0, -.27], [-2.3, -.2]], [[-.35, -1.2], [-.42, -.75], [-.5, -.28]]), .5, PAJAMA, "#C4BBA5"); line(go([[-1.75, -.24], [-2.4, -.2]], [[-.46, -.58], [-.5, -.24]]), .44, BOOT_D, "#4A2510"); band(...go([[-1.58, -.245], [-1.74, -.24]], [[-.44, -.7], [-.455, -.58]])); ctx.fillStyle = BOOT_D; ctx.beginPath(); ctx.ellipse(mix(-2.62, -.42, u) * r, mix(-.2, -.13, u) * r, r * .25, r * .13, -.15, 0, 7); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(mix(-2.78, -.64, u) * r, -.1 * r, r * .36, r * .07);
   // body pitched forward over the fist
   ctx.save(); ctx.translate(mix(-.72, -.05, u) * r, mix(-1.2, -1.12, u) * r); ctx.rotate(mix(.98, .12, u));
   const kg = ctx.createLinearGradient(-r, 0, r, 0); kg.addColorStop(0, KURTA_D); kg.addColorStop(.45, KURTA); kg.addColorStop(1, "#D3CBB9"); ctx.fillStyle = kg;
-  ctx.beginPath(); ctx.moveTo(-.62 * r, .4 * r); ctx.quadraticCurveTo(-.8 * r, -.9 * r, -.88 * r, -2.0 * r); ctx.quadraticCurveTo(-.4 * r, -2.42 * r, .2 * r, -2.4 * r); ctx.quadraticCurveTo(.75 * r, -2.3 * r, .92 * r, -1.9 * r); ctx.quadraticCurveTo(.72 * r, -.8 * r, .6 * r, -.2 * r); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-.6 * r, .4 * r); ctx.bezierCurveTo(-.62 * r, -.5 * r, -.95 * r, -1.2 * r, -1.0 * r, -2.0 * r); ctx.quadraticCurveTo(-.4 * r, -2.42 * r, .2 * r, -2.4 * r); ctx.quadraticCurveTo(.75 * r, -2.3 * r, .92 * r, -1.9 * r); ctx.quadraticCurveTo(.72 * r, -.8 * r, .6 * r, -.2 * r); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 1.2; for (const q of [-.35, .1, .5]) { ctx.beginPath(); ctx.moveTo(q * r, -.15 * r); ctx.quadraticCurveTo((q + .12) * r, -.7 * r, q * r, -1.15 * r); ctx.stroke(); }
   ctx.fillStyle = SHAWL; ctx.beginPath(); ctx.moveTo(-.92 * r, -1.95 * r); ctx.quadraticCurveTo(-.4 * r, -2.52 * r, .2 * r, -2.48 * r); ctx.quadraticCurveTo(.8 * r, -2.38 * r, .96 * r, -1.85 * r); ctx.quadraticCurveTo(.4 * r, -1.62 * r, 0, -1.6 * r); ctx.quadraticCurveTo(-.5 * r, -1.65 * r, -.92 * r, -1.95 * r); ctx.fill();
   ctx.strokeStyle = "rgba(255,230,180,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-.82 * r, -1.88 * r); ctx.quadraticCurveTo(0, -1.52 * r, .88 * r, -1.78 * r); ctx.stroke();
-  ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(.22 * r, -1.08 * r, r * .33, r * .37, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(.22 * r, -1.0 * r, r * .17, r * .09, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(.16 * r, -1.02 * r); ctx.quadraticCurveTo(.12 * r, -1.2 * r, .22 * r, -1.36 * r); ctx.quadraticCurveTo(.32 * r, -1.2 * r, .28 * r, -1.02 * r); ctx.fill();
+  ctx.fillStyle = GOLD_D; ctx.fillRect(-.68 * r, -.62 * r, 1.36 * r, r * .3); ctx.fillStyle = GOLD; ctx.fillRect(-.67 * r, -.58 * r, 1.34 * r, r * .22);
+  ctx.fillStyle = "#E9A62C"; ctx.beginPath(); ctx.ellipse(.22 * r, -1.35 * r, r * .33, r * .37, 0, 0, 7); ctx.fill(); ctx.strokeStyle = SHAWL_D; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.ellipse(.22 * r, -1.27 * r, r * .17, r * .09, 0, 0, Math.PI); ctx.fill(); ctx.fillStyle = "#FFF6D8"; ctx.beginPath(); ctx.moveTo(.16 * r, -1.29 * r); ctx.quadraticCurveTo(.12 * r, -1.47 * r, .22 * r, -1.63 * r); ctx.quadraticCurveTo(.32 * r, -1.47 * r, .28 * r, -1.29 * r); ctx.fill();
   ctx.restore();
   // front leg: foot planted, knee up; the kurta falls over the thigh
-  line(go([[-.45, -1.1], [.52, -1.42], [.42, -.3]], [[.1, -1.2], [.42, -.8], [.42, -.3]]), .5, PAJAMA, "#C4BBA5");
-  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.roundRect(.18 * r, -.24 * r, r * .72, r * .17, r * .08); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(.14 * r, -.08 * r, r * .8, r * .08); ctx.fillRect(.5 * r, -.25 * r, r * .1, r * .17);
+  line(go([[-.45, -1.1], [.52, -1.42], [.42, -.3]], [[.1, -1.2], [.42, -.8], [.42, -.3]]), .54, PAJAMA, "#C4BBA5"); line([[.45, -.6], [.42, -.26]], .46, BOOT, BOOT_D); band([.465, -.78], [.45, -.64]);
+  ctx.fillStyle = BOOT; ctx.beginPath(); ctx.roundRect(.18 * r, -.26 * r, r * .76, r * .2, r * .08); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(.14 * r, -.08 * r, r * .8, r * .08);
   ctx.fillStyle = KURTA; blob(go([[-1.15, -1.5], [-.5, -1.95], [.35, -1.72], [.72, -1.5], [.5, -1.18], [.1, -.98], [-.35, -.72], [-.95, -.62], [-1.25, -.75], [-1.35, -1.2], [-1.15, -1.5]], [[-.7, -1.5], [-.2, -1.7], [.3, -1.65], [.75, -1.4], [.78, -1.1], [.78, -.85], [.4, -.7], [-.2, -.66], [-.7, -.75], [-.76, -1.1], [-.7, -1.5]])); ctx.strokeStyle = "rgba(190,170,120,.8)"; ctx.lineWidth = 1; if (!u) { ctx.beginPath(); ctx.moveTo(...P(.46, -1.2)); ctx.quadraticCurveTo(...P(.1, -1.0), ...P(-.35, -.76)); ctx.quadraticCurveTo(...P(-.95, -.66), ...P(-1.2, -.78)); ctx.stroke(); }
   // head: bowed over the fist, then up. The mala swings free.
   const hx = mix(mix(1.62, 1.5, L.up), .45, u), hy = mix(mix(-2.72, -3.12, L.up), -4.35, u), nx = mix(1.18, .4, u), ny = mix(-2.5, -3.5, u), mx = mix(1.02, .36, u), my = mix(-2.1, -3.15, u);
   ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.ellipse(nx * r, ny * r, r * .32, r * .36, .8, 0, 7); ctx.fill();
-  ctx.fillStyle = "#5A3420"; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; ctx.beginPath(); ctx.arc((mx + Math.cos(a) * .3) * r, (my + Math.sin(a) * .62) * r, r * .058, 0, 7); ctx.fill(); }
-  ctx.strokeStyle = "#B23A2A"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...P(mx, my + .65)); ctx.lineTo(...P(mx, my + .9)); ctx.stroke();
+  ctx.fillStyle = "#5A3420"; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; ctx.beginPath(); ctx.arc((mx + Math.cos(a) * .3) * r, (my + Math.sin(a) * .36) * r, r * .058, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = "#B23A2A"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...P(mx, my + .38)); ctx.lineTo(...P(mx, my + .5)); ctx.stroke();
   // the arm that hits the ground
-  line(go([[1.35, -2.12], [2.12, -1.35], [1.82, -.55]], [[1.1, -3.05], [1.6, -2.4], [1.2, -1.85]]), .48, KURTA, KURTA_D); line(go([[1.82, -.55], [1.76, -.32]], [[1.2, -1.85], [1.0, -1.68]]), .22, SKIN, SKIN_D); fist(mix(1.74, .92, u), mix(-.2, -1.6, u), .24);
+  line(go([[1.35, -2.12], [2.12, -1.35], [1.82, -.55]], [[1.1, -3.05], [1.6, -2.4], [1.2, -1.85]]), .5, KURTA, KURTA_D); line(go([[1.35, -2.12], [1.72, -1.75]], [[1.1, -3.05], [1.35, -2.72]]), .66, KURTA, KURTA_D); line(go([[1.98, -.95], [1.8, -.45]], [[1.4, -2.1], [1.1, -1.75]]), .38, GOLD, GOLD_D); fist(mix(1.74, .92, u), mix(-.2, -1.6, u), .27);
   ctx.save(); ctx.translate(hx * r, hy * r); ctx.rotate(mix(.42, .1, L.up) * (1 - u)); ctx.scale(HEAD_S, HEAD_S * mix(.86, 1, L.up)); drawHead(r, "okay", t, false); ctx.restore();
   ctx.restore();
 }

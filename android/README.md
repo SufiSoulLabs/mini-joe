@@ -20,7 +20,7 @@ Some banking and payment apps object to anything drawn over them: hide him while
 
 ## Super Joe
 
-On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape and he launches
+On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape, with a gold belt, gauntlets and boots, and he launches
 straight up, levitates in the sky, drops back into a superhero landing, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
 of light. He also splits into three Joes, draws a diya of light in the air, and leaps up to catch the edge of the screen.
 Let go of him in mid-air and he hovers; throw him and he glides, and if he reaches the edge he grabs it.

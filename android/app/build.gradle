@@ -4,7 +4,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.github.sufisoullabs.minijoe'
     compileSdk 35
-    defaultConfig { applicationId 'io.github.sufisoullabs.minijoe'; minSdk 26; targetSdk 35; versionCode 5; versionName '1.4'; testInstrumentationRunner 'io.github.sufisoullabs.minijoe.OnDevice' }
+    defaultConfig { applicationId 'io.github.sufisoullabs.minijoe'; minSdk 26; targetSdk 35; versionCode 6; versionName '1.5'; testInstrumentationRunner 'io.github.sufisoullabs.minijoe.OnDevice' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     if (project.hasProperty('joeKeystore')) {
         signingConfigs { joe { storeFile file(joeKeystore); storePassword joeStorePass; keyAlias 'joe'; keyPassword joeStorePass } }
