@@ -8,8 +8,8 @@ import org.junit.Test;
 
 public class JoeBrainTest {
     static final JoeBrain.Anims A = new JoeBrain.Anims() {
-        public int count(String a) { switch (a) { case "idle": return 5; case "walkl": case "walkr": case "sip": return 8; case "talk": case "wave": case "dangle": return 6; case "laugh": case "write": case "study": return 4; case "fly": case "drop": return 6; case "land": return 30; case "hover": case "hero": case "power": case "dashl": case "dashr": return 8; case "sit": return 2; default: return 1; } }
-        public float fps(String a) { return count(a) > 2 ? 9 : 1; }
+        public int count(String a) { switch (a) { case "idle": return 5; case "walkl": case "walkr": case "hover": case "hero": case "power": return 16; case "sip": case "rise": case "clingl": case "clingr": return 8; case "dashl": case "dashr": case "fly": return 12; case "talk": case "wave": case "dangle": return 6; case "laugh": case "write": case "study": return 4; case "drop": return 10; case "land": return 30; case "diya": return 28; case "three": return 14; case "sit": return 2; case "chant": case "namaste": case "stretch": case "think": return 1; default: throw new AssertionError("no such animation: " + a); } }
+        public float fps(String a) { return a.equals("land") ? 15 : a.equals("rise") ? 20 : count(a) > 2 ? 9 : 1; }
     };
     static JoeBrain joe(long seed) { JoeBrain b = new JoeBrain(A, new Random(seed)); b.bounds(0, 80, 1080, 2300, 120, 330, 3); b.appear(); return b; }
     static float run(JoeBrain b, float secs, int hour) { float t = 0; while (t < secs) { float dt = b.nextTick() / 1000f; b.tick(dt, hour); t += dt; } return t; }
@@ -21,7 +21,7 @@ public class JoeBrainTest {
             Random r = new Random(seed); JoeBrain b = joe(seed); b.superJoe = seed % 3 != 0; int w = 1080, h = 2300; float t = 0, sameFor = 0; JoeBrain.State was = null;
             while (t < 6 * 3600) {
                 int hour = 8 + (int) (t / 3600); float dt = b.nextTick() / 1000f; b.tick(dt, hour); t += dt; if (b.saying != null) b.saying = null;
-                if (!b.superJoe) assertFalse(b.anim, b.anim.equals("fly") || b.anim.equals("hover") || b.anim.equals("hero") || b.anim.equals("power") || b.anim.equals("land") || b.anim.equals("drop") || b.anim.startsWith("dash"));
+                if (!b.superJoe) assertFalse(b.anim, b.anim.equals("fly") || b.anim.equals("hover") || b.anim.equals("hero") || b.anim.equals("power") || b.anim.equals("land") || b.anim.equals("drop") || b.anim.equals("diya") || b.anim.equals("three") || b.anim.startsWith("cling") || b.anim.startsWith("dash"));
                 assertTrue(b.grow > .4 && b.grow < 1.95 && b.alpha >= 0 && b.alpha <= 1);
                 sameFor = b.state == was ? sameFor + dt : 0; was = b.state;
                 if (!b.stay) assertTrue("stuck in " + b.state + " seed " + seed, sameFor < 400);
@@ -72,6 +72,26 @@ public class JoeBrainTest {
     @Test public void superJoeHangsInTheAirWhenLetGoAndGlidesWhenThrown() {
         JoeBrain b = joe(4); b.costume(true); run(b, 6, 12); b.grab(); b.drag(500, 1200); b.release(0, 0); assertEquals(JoeBrain.State.HOVER, b.state); run(b, 1, 12); assertEquals(1200, b.y, 40);
         b.grab(); b.drag(500, 1200); b.release(4000, 0); run(b, .6f, 12); assertTrue(b.x > 700); run(b, 14, 12); assertEquals("and comes down", 2300, b.y, .1); run(b, 1, 12); b.grab(); b.drag(5000, 900); b.release(9000, 0); while (b.state != JoeBrain.State.LAND) b.tick(.016f, 12); assertTrue("thrown at the edge, lands inside: " + b.x, b.x <= 960);
+    }
+
+    @Test public void everyPowerTurnsUpAndNoneRunsOffTheScreen() {
+        JoeBrain b = joe(11); b.costume(true); Map<String, Integer> seen = new java.util.TreeMap<>(); String was = ""; float t = 0, held = 0; int lastDiya = 0;
+        while (t < 3 * 3600) {
+            float dt = b.nextTick() / 1000f; b.tick(dt, 14); t += dt; b.saying = null; if (!b.anim.equals(was)) seen.merge(b.anim, 1, Integer::sum); was = b.anim;
+            if (b.anim.equals("three")) assertTrue("three fit: " + b.x, b.x > 240 && b.x < 840);
+            if (b.anim.equals("diya")) lastDiya = Math.max(lastDiya, b.frame);
+            if (b.state == JoeBrain.State.CLING) { assertTrue("at the edge " + b.x, b.x < 60.1 || b.x > 1019.9); assertTrue("off the ground", b.y < 2300); held += dt; }
+        }
+        System.out.println("3 super hours: " + seen); assertEquals("the diya gets finished", 27, lastDiya); assertTrue(held > 30);
+        for (String a : new String[]{"three", "diya", "clingl", "clingr", "rise", "power", "dashl", "dashr"}) assertTrue(a, seen.getOrDefault(a, 0) > 5);
+    }
+    @Test public void thrownAtTheEdgeHeCatchesIt() {
+        JoeBrain b = joe(4); b.costume(true); run(b, 6, 12); b.grab(); b.drag(700, 1200); b.release(9000, 0); float t = 0; while (b.state != JoeBrain.State.CLING && t < 2) { b.tick(.016f, 12); t += .016f; }
+        assertEquals(JoeBrain.State.CLING, b.state); assertEquals("clingr", b.anim); run(b, 25, 12); assertEquals("and gets down again", 2300, b.y, .1);
+    }
+    @Test public void feetKeepPaceWithTheGround() {
+        JoeBrain b = joe(2); run(b, 5, 12); b.x = 200; b.walkTo(900); float x0 = b.x; int f0 = -1, turns = 0; while (b.state == JoeBrain.State.WALK) { b.tick(.016f, 12); if (b.frame < f0) turns++; f0 = b.frame; }
+        assertEquals("one full stride per " + 330 * .267f, 700 / (330 * .267f), turns, 1.2);
     }
 
     @Test public void noLevitatingWhenSwitchedOff() { JoeBrain b = joe(9); b.canFloat = false; float t = 0; while (t < 7200) { float dt = b.nextTick() / 1000f; b.tick(dt, 12); t += dt; assertNotEquals(JoeBrain.State.FLOAT, b.state); } }

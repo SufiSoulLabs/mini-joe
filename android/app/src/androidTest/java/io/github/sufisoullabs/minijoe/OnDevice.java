@@ -74,6 +74,12 @@ public class OnDevice extends Instrumentation {
         runOnMainSync(() -> { brain().grab(); brain().drag(brain().x, floor[0] - 300); brain().release(0, 0); }); say(until(5, () -> brain().state == JoeBrain.State.HOVER), "let go, he does not fall"); until(60, () -> brain().state == JoeBrain.State.LAND);
         runOnMainSync(() -> { do brain().power(); while (!brain().anim.equals("power")); }); SystemClock.sleep(900); shot("power");
         runOnMainSync(() -> { do brain().power(); while (!brain().anim.equals("hero")); }); SystemClock.sleep(900); shot("hero");
+        for (String trick : new String[]{"diya", "three", "cling"}) {
+            until(90, () -> brain().state == JoeBrain.State.IDLE);
+            runOnMainSync(() -> { brain().x = app.getResources().getDisplayMetrics().widthPixels / 2f; for (int i = 0; i < 900 && !(trick.equals("cling") ? brain().state == JoeBrain.State.LEAP : brain().anim.equals(trick)); i++) brain().power(); });
+            boolean ok = trick.equals("cling") ? until(20, () -> brain().state == JoeBrain.State.CLING) : until(20, () -> brain().anim.equals(trick) && brain().frame >= (trick.equals("diya") ? 14 : 7));
+            shot(trick); say(ok, "new power: " + trick); until(60, () -> !brain().anim.startsWith(trick));
+        }
         Prefs.of(app).edit().putBoolean(Prefs.SUPER, false).commit(); send(JoeService.REFRESH); say(until(30, () -> !brain().superJoe && brain().y == floor[0]), "cape off: ordinary Joe again");
         for (int i = 0; i < 12; i++) { boolean on = i % 2 == 0; Prefs.of(app).edit().putBoolean(Prefs.SUPER, on).commit(); runOnMainSync(() -> joe().view.invalidate()); send(JoeService.REFRESH); SystemClock.sleep(i % 3 * 250); }
         say(until(30, () -> joe() != null && !brain().superJoe), "changing clothes quickly, again and again, does no harm");
