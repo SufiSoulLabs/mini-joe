@@ -12,7 +12,8 @@ final class Lines {
     private static final String[] SUPER = {
         "Super Joe hazir hai, big me!", "Udna aasan hai. Rukna sadhana hai.", "Duniya bachani hai. Pehle chai.", "Asli power? Effort. Baaki sab cape hai.",
         "Upar se sab chhota dikhta hai. Ego bhi.", "Kisko bachana hai aaj?", "Yeh shawl nahi, cape hai.", "Ichinen se udta hoon. Petrol nahi lagta.",
-        "Villain ka naam? Aalas.", "Cape dhona bhi khud padta hai."};
+        "Villain ka naam? Aalas.", "Cape dhona bhi khud padta hai.",
+        "Bijli ka bill? Zero.", "Gussa aaye toh kamal bano.", "Landing pe ghutna bolta hai. Par style zaroori hai."};
     static String superTap(Random r) { return pick(SUPER, r); }
     private static final String[] IDLE = {
         "Everything is transient. Yeh app bhi.", "Scroll kam, saans zyada.", "Ek kaam. Poori tarah. Bas.", "Kandhe dheele karo, big me.",

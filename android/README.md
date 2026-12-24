@@ -23,6 +23,8 @@ Some banking and payment apps object to anything drawn over them: hide him while
 On by default; switch it off in the app for ordinary Joe. His shawl becomes a cape, with a gold belt, gauntlets and boots, and he launches
 straight up, levitates in the sky, drops back into a superhero landing, runs at super speed, turns giant or tiny, vanishes and reappears, and gathers a ball
 of light. He also splits into three Joes, draws a diya of light in the air, and leaps up to catch the edge of the screen.
+He calls lightning into his hand, fires a beam of light, closes a lotus shield round himself, spins into a whirlwind, floats a chai, a book, a diya
+and a pen round him, and loops the loop. He never does the same power twice in a row.
 Let go of him in mid-air and he hovers; throw him and he glides, and if he reaches the edge he grabs it.
 
 ![The superhero landing](landing.gif)

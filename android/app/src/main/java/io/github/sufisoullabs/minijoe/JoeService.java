@@ -170,7 +170,7 @@ public class JoeService extends Service {
         float s = scale * brain.grow; int w, h, x, y;
         if (brain.shown.equals("fly")) {                         // a square around his middle, with room to turn
             w = h = Math.round(a.h * s * 1.06f); x = Math.round(brain.x - w / 2f); y = Math.round(brain.y - sprites.get("idle").h * s / 2 - h / 2f);
-        } else { w = Math.round(a.w * s); h = Math.round(a.h * s); x = Math.round(brain.x - a.feetX * s); y = Math.round(brain.y - a.feetY * s); }
+        } else { w = Math.round(a.w * s); h = Math.round(a.h * s); x = Math.round(brain.x - a.feetX * s + brain.shakeX()); y = Math.round(brain.y - a.feetY * s + brain.shakeY()); }
         if (w == at.width && h == at.height && x == at.x && y == at.y) return false;
         at.width = w; at.height = h; at.x = x; at.y = y; return true;
     }
@@ -211,7 +211,7 @@ public class JoeService extends Service {
     }
 
     private void aimBubble() {
-        int gap = Math.round(6 * density), headY = Math.round(brain.y - sprites.get(brain.shown.equals("fly") ? "idle" : brain.shown).feetY * scale * brain.grow);
+        int gap = Math.round(6 * density), headY = Math.round(brain.y - (brain.shown.equals("fly") ? sprites.get("idle").feetY : Math.min(sprites.get(brain.shown).feetY, sprites.get("idle").feetY * 1.1f)) * scale * brain.grow);      // above his head, not above the lightning
         bubbleAt.x = Math.max(gap, Math.min(screenW - bubbleAt.width - gap, Math.round(brain.x) - bubbleAt.width / 2));
         bubbleAt.y = headY - gap - bubbleAt.height;
         if (bubbleAt.y < topInset) bubbleAt.y = Math.min(screenH - bubbleAt.height, Math.round(brain.y) + gap);     // no room above: below his feet

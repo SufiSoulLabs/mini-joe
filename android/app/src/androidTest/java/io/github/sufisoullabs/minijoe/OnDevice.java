@@ -80,6 +80,11 @@ public class OnDevice extends Instrumentation {
             boolean ok = trick.equals("cling") ? until(20, () -> brain().state == JoeBrain.State.CLING) : until(20, () -> brain().anim.equals(trick) && brain().frame >= (trick.equals("diya") ? 14 : 7));
             shot(trick); say(ok, "new power: " + trick); until(60, () -> !brain().anim.startsWith(trick));
         }
+        for (Object[] p : new Object[][]{{9, "bolt", 11}, {10, "beam", 18}, {11, "shield", 18}, {12, "whirl", 0}, {13, "orbit", 8}, {14, "fly", 0}}) {
+            int n = (Integer) p[0], from = (Integer) p[2]; String a = (String) p[1]; until(90, () -> brain().state == JoeBrain.State.IDLE);
+            runOnMainSync(() -> { brain().x = app.getResources().getDisplayMetrics().widthPixels / 2f; brain().power(n); if (n == 12) brain().sweeps = 30; });      // long enough for a slow phone to take the picture
+            boolean ok = until(30, () -> brain().anim.startsWith(a) && brain().frame >= from && (n != 14 || brain().state == JoeBrain.State.LOOP && Math.abs(brain().tilt) > 90)); if (n == 12) SystemClock.sleep(900); shot(n == 14 ? "loop" : a); say(ok, "newer power: " + (n == 14 ? "loop" : a)); if (n == 12) runOnMainSync(() -> brain().sweeps = 1);
+        }
         Prefs.of(app).edit().putBoolean(Prefs.SUPER, false).commit(); send(JoeService.REFRESH); say(until(30, () -> !brain().superJoe && brain().y == floor[0]), "cape off: ordinary Joe again");
         for (int i = 0; i < 12; i++) { boolean on = i % 2 == 0; Prefs.of(app).edit().putBoolean(Prefs.SUPER, on).commit(); runOnMainSync(() -> joe().view.invalidate()); send(JoeService.REFRESH); SystemClock.sleep(i % 3 * 250); }
         say(until(30, () -> joe() != null && !brain().superJoe), "changing clothes quickly, again and again, does no harm");

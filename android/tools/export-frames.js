@@ -1,7 +1,7 @@
 // Cuts Joe out of ../../index.html as transparent animation frames for the Android app.
 // Usage: node tools/export-frames.js   (then tools/pack-frames.py crops and packs them)
 const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), powers = require('./powers');
 const out = process.argv[2] || '/tmp/joe-frames', SUPER = process.argv[3] === 'super'; fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 let html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 const swap = (re, to) => { if (!re.test(html)) throw new Error('drawing code changed: ' + re); html = html.replace(re, () => to); };
@@ -14,17 +14,17 @@ swap(/function gest\(now = performance\.now\(\)\) \{/, 'function gest() { return
 swap(/function speaking\(\) \{/, 'function speaking() { return window.__p.talk ? 1 : 0;');
 swap(/function mouthing\(now\) \{/, 'function mouthing(now) { return SAY[window.__p.talk] || null;');
 swap(/function mood\(\) \{/, 'function mood() { return "okay";');
-swap(/requestAnimationFrame\(frame\);\s*\nconnect\(\);/, `window.__shot = p => {
-  window.__p = p; const k = 2.8, w = 300, h = 300; cv.width = w * k; cv.height = h * k; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h);
+swap(/requestAnimationFrame\(frame\);\s*\nconnect\(\);/, (SUPER ? powers.draw : '') + `window.__shot = p => {
+  window.__p = p; const k = 2.8, w = 300 + 2 * (p.pad || 0), h = 300 + (p.sky || 0);   /* more room at the sides or above for the bigger powers */ cv.width = w * k; cv.height = h * k; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, w, h);
   W = w; H = (h - 60) / .86; pet.r = 25; pet.x = w / 2; pet.y = 0; pet.squish = 0; pet.blink = p.blink ? 1 : 0; pet.wave = p.wave ? 1 : 0;
   if (p.from) { const u = p.from; delete p.from; pet.fc = null; window.__p = u; const f0 = faceNow(false); window.__p = p; const f1 = faceNow(false); p.fc = {}; for (const q in f1) p.fc[q] = f0[q] + (f1[q] - f0[q]) * p.into;   const t1 = p.t || .35, t0 = t1 - p.into * .34; window.__shot(Object.assign({ t: t0 }, u)); window.__shot(Object.assign({}, p, { t: t0, keep: 1 })); ctx.clearRect(0, 0, w, h); window.__p = p; mode = p.mode ? { kind: p.mode, seated: true, ink: 0 } : null; } else if (!p.keep) pet.limbs = null;
   if (p.lid != null) { p.fc = Object.assign(faceNow(false), { lid: p.lid }); }
   pet.head = pet.feet = pet.hand = null; pet.stance = pet.wind = pet.beat = pet.breath = 0; pet.yaw = Math.max(-1, Math.min(1, (p.lx || 0) * .5 + (p.legs ? 0 : (p.walk || 0) * .5))); { const q = (BEND[p.wave ? 'wave' : p.g] || (p.g === 'stretch' && !p.legs ? [0, .034, -.05] : [0, 0, 0])), k = p.into != null ? p.into : 1; pet.bend = q.map(v => v * k); } pet.fc = p.fc || null; pet.loose = null; pet.low = p.low != null ? p.low : p.mode ? 1 : 0;
   pet.vx = (p.walk || 0) * 50; pet.phase = p.phase || 0; pet.gait = p.walk && !p.legs ? 1 : 0; pet.turn = pet.face = Math.sign(p.walk || 1); pet.legs = p.legs || null; pet.toes = p.toes; pet.point = p.point; if (p.arms) LIMBS[p.g] = p.arms; pet.look = { x: p.lx || 0, y: p.ly || 0 }; S.asleep = false; act = null; bubble = null; lastPet = -1e9;
   mode = p.mode ? { kind: p.mode, seated: true, ink: p.ink || 0 } : null;
-  drawMe(p.t || .35); return cv.toDataURL('image/png'); };`);
+  if (p.fx) fxBack(p, p.t || .35); drawMe(p.t || .35); if (p.fx) fxFront(p, p.t || .35); return cv.toDataURL('image/png'); };`);
 if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest, a belt, gauntlets and boots
-  swap(/HEM = \.78,/, 'HEM = 1.0,'); swap(/const FIST = \{/, 'const FIST = { fly: 1, drop: 1, hero: 1, cling: 1,'); swap(/FOOT = SKIN;/, 'FOOT = "#9A5427";'); swap(/function shawlCap\(r\) \{/, 'function shawlCap(r) { return;');
+  swap(/HEM = \.78,/, 'HEM = 1.0,'); swap(/const FIST = \{/, 'const FIST = { fly: 1, drop: 1, hero: 1, cling: 1, bolt: 1,'); swap(/FOOT = SKIN;/, 'FOOT = "#9A5427";'); swap(/function shawlCap\(r\) \{/, 'function shawlCap(r) { return;');
   swap(/const SKIN = /, 'const GOLD = "#E6AA35", GOLD_D = "#A06A1C", BOOT = "#9A5427", BOOT_D = "#6E3816", SKIN = ');
   swap(/function forearm\(r, c, w\) \{/, `function forearm(r, c, w) {
   cone(r, c, w, .235, .165, GOLD_D); cone(r, c, w, .205, .135, GOLD); const n = mixP(c, w, .86), m = mixP(c, w, .98); cone(r, n, m, .18, .18, GOLD_D); cone(r, mixP(c, w, .885), mixP(c, w, .955), .16, .16, "#FFD97A");
@@ -84,13 +84,19 @@ LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5
     if (fade > 0) { ctx.fillStyle = "rgba(48,28,16," + .85 * fade + ")"; C.forEach((c, i) => sliver(c, i % 3 ? .05 : .075)); ctx.fillStyle = "rgba(255," + Math.round(150 + 90 * g) + "," + Math.round(50 + 130 * g) + "," + Math.min(1, g * 1.3) + ")"; C.forEach((c, i) => sliver(c, i % 3 ? .028 : .045)); }
     for (let i = 0; i < 11; i++) { const born = .12 + (i * .37 % 1) * .85, age = (L.t - born) / .95; if (age < 0 || age > 1) continue; const X = F + ((i * .618 % 1) - .5) * 3.2 + Math.sin(age * 5 + i) * .12, Y = .05 - age * (1.4 + (i * .29 % 1) * 1.7), a = Math.sin(Math.PI * age);
       ctx.fillStyle = "rgba(255,170,60," + .3 * a + ")"; ctx.beginPath(); ctx.arc(X * r, Y * r, r * .13, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,226,150," + a + ")"; ctx.beginPath(); ctx.arc(X * r, Y * r, r * .05, 0, 7); ctx.fill(); } }
+  const slabs = front => { if (!(L.slab > 0)) return; [[-1.35, .55, .5, -1, 0], [-.7, .75, .62, -1, 0], [.75, .85, .6, 1, 0], [1.45, .6, .52, 1, 0], [-1.75, .42, .4, -1, 1], [.05, .38, .5, 1, 1], [1.95, .4, .42, 1, 1], [1.0, .42, .5, 1, 1]].forEach(([dx, h, w, sd, f], i) => { if (!!f !== front) return; const up = L.slab, X = 1.74 + dx * (.8 + .2 * up), a = Math.min(1, L.crack * 1.4);   // broken stone, kicked up round the fist
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(X * r, .06 * r); ctx.rotate(sd * (.35 + .25 * Math.abs(dx) / 2) * up); ctx.scale(r, r); const H = h * up; ctx.fillStyle = "#6E5842"; ctx.beginPath(); ctx.moveTo(-w * .5, .06); ctx.lineTo(-w * .42, -H * .82); ctx.lineTo(-w * .05, -H); ctx.lineTo(w * .4, -H * .7); ctx.lineTo(w * .5, .06); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#9A8062"; ctx.beginPath(); ctx.moveTo(-w * .42, -H * .82); ctx.lineTo(-w * .05, -H); ctx.lineTo(w * .4, -H * .7); ctx.lineTo(w * .05, -H * .62); ctx.closePath(); ctx.fill(); if (L.glow > 0) { ctx.strokeStyle = "rgba(255,196,84," + L.glow + ")"; ctx.lineWidth = .06; ctx.beginPath(); ctx.moveTo(-sd * w * .47, .04); ctx.lineTo(-sd * w * .4, -H * .72); ctx.stroke(); } ctx.restore(); }); };
+  if (L.beams > 0) for (const [x, h, k] of [[-.95, 3.2, 1], [-.3, 4.6, .7], [.35, 5.4, .9], [.95, 3.8, .6], [1.6, 2.6, 1], [-1.7, 2.3, .8]]) { const g = ctx.createLinearGradient(0, 0, 0, -h * r * (.5 + .5 * L.beams)); g.addColorStop(0, "rgba(255,226,140," + .75 * k * L.beams + ")"); g.addColorStop(1, "rgba(255,180,70,0)"); ctx.fillStyle = g; const X = (1.74 + x) * r, H = -h * r * (.5 + .5 * L.beams); ctx.beginPath(); ctx.moveTo(X - .05 * r, .05 * r); ctx.lineTo(X + (x * .28 - .2) * r, H); ctx.lineTo(X + (x * .28 + .2) * r, H); ctx.lineTo(X + .05 * r, .05 * r); ctx.fill(); }   // light out of the cracks
+  slabs(false);
   if (L.flash > 0) { const f = L.flash; ctx.save(); ctx.translate(1.74 * r, -.12 * r); const R = r * (1.1 + (1 - f) * 1.2), q = ctx.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, "rgba(255,255,255," + f + ")"); q.addColorStop(.35, "rgba(255,232,160," + .8 * f + ")"); q.addColorStop(1, "rgba(255,180,70,0)"); ctx.fillStyle = q; ctx.beginPath(); ctx.ellipse(0, 0, R, R, 0, Math.PI, 7 * Math.PI / 3.5); ctx.ellipse(0, 0, R, R * .22, 0, 0, Math.PI); ctx.fill();
     ctx.fillStyle = "rgba(255,248,220," + f + ")"; for (let i = 0; i < 9; i++) { const a = Math.PI + i * Math.PI / 8, len = R * (i % 2 ? 1.7 : 1.15); ctx.beginPath(); ctx.moveTo(Math.cos(a - .07) * R * .3, Math.sin(a - .07) * R * .3); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); ctx.lineTo(Math.cos(a + .07) * R * .3, Math.sin(a + .07) * R * .3); ctx.fill(); } ctx.restore(); }
-  ctx.scale(1 + L.dip * .05, 1 - L.dip * .1);      // sinks under the force, springs back
+  ctx.scale(1 + L.dip * .07, 1 - L.dip * .15);      // sinks under the force, springs back
+  if (L.d2 > 0 && L.d2 < 1) { ctx.strokeStyle = "rgba(255,206,110," + (1 - L.d2) * .9 + ")"; ctx.lineWidth = r * .1 * (1 - L.d2) + .4; ctx.beginPath(); ctx.ellipse(1.5 * r, -.1 * r, r * (.4 + L.d2 * 4.1), r * (.08 + L.d2 * .42), 0, Math.PI, Math.PI * 2); ctx.stroke(); }   // a second, golden ring
   if (L.d < 1) {   // the shock: a ring along the ground, stones thrown up, dust rolling away
     const d = L.d, a = 1 - d;
     ctx.strokeStyle = "rgba(255,246,220," + a * .95 + ")"; ctx.lineWidth = r * .14 * a + .5; ctx.beginPath(); ctx.ellipse(1.5 * r, -.12 * r, r * (.5 + d * 3.1), r * (.1 + d * .3), 0, Math.PI, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 12; i++) { const sd = i % 2 ? 1 : -1, q = (i * .618) % 1, X = 1.6 + sd * (.3 + d * (.8 + q * 2.3)), Y = -(Math.sin(Math.min(1, d * 1.02) * Math.PI) * (.8 + ((i * .37) % 1) * 2.1)) - .08, z = .07 + ((i * .53) % 1) * .1;
+    for (let i = 0; i < 18; i++) { const sd = i % 2 ? 1 : -1, q = (i * .618) % 1, X = 1.6 + sd * (.3 + d * (.8 + q * 2.5)), Y = -(Math.sin(Math.min(1, d * 1.02) * Math.PI) * (.9 + ((i * .37) % 1) * 3.0)) - .08, z = .07 + ((i * .53) % 1) * .15;
       ctx.save(); ctx.translate(X * r, Y * r); ctx.rotate(d * (4 + i) * sd); ctx.fillStyle = "rgba(" + (i % 3 ? "118,94,66" : "88,66,46") + "," + Math.min(1, a * 2.2) + ")"; ctx.beginPath(); ctx.moveTo(-z * r, -z * .6 * r); ctx.lineTo(z * .5 * r, -z * r); ctx.lineTo(z * r, z * .4 * r); ctx.lineTo(-z * .4 * r, z * r); ctx.closePath(); ctx.fill(); ctx.restore(); }
     for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) { const q = i / 5, X = 1.1 + sd * (.7 + d * (1.1 + q * 1.7)), Y = -(.12 + d * .55 * Math.sin(q * 2.8 + .3)), R = (.2 + .36 * d) * (1.15 - q * .55); ctx.fillStyle = "rgba(226,212,186," + (.8 * a).toFixed(2) + ")"; ctx.beginPath(); ctx.ellipse(X * r, Y * r, R * 1.3 * r, R * .85 * r, 0, 0, 7); ctx.fill(); }
   }
@@ -122,16 +128,20 @@ LIMBS.power = [[[-1.1, -2.85], [-1.5, -2.05], [-.62, -2.0]], [[1.1, -2.85], [1.5
     ctx.strokeStyle = "rgba(120,92,52,.2)"; ctx.lineWidth = 1.1; for (const q of [.25, .5, .75]) { ctx.beginPath(); ctx.moveTo(...P(mix(K[0][0], K[3][0], q), mix(K[0][1], K[3][1], q) - .02)); ctx.lineTo(...P(mix(K[8][0], K[5][0], q), mix(K[8][1], K[5][1], q) - .02)); ctx.stroke(); }
     ctx.strokeStyle = GOLD; ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(...P(...K[5])); ctx.quadraticCurveTo(...P(...K[6]), ...P(...mixP(K[6], K[7], .5))); ctx.quadraticCurveTo(...P(...K[7]), ...P(...K[8])); ctx.stroke(); }
   // head: bowed over the fist, then up. The mala swings free.
-  const hx = mix(mix(1.62, 1.5, L.up), .45, u), hy = mix(mix(-2.72, -3.12, L.up), -4.35, u), nx = mix(1.18, .4, u), ny = mix(-2.5, -3.5, u), mx = mix(1.02, .36, u), my = mix(-2.1, -3.15, u);
+  const hx = mix(mix(1.68, 1.5, L.up), .45, u), hy = mix(mix(-2.5, -3.12, L.up), -4.35, u), nx = mix(1.18, .4, u), ny = mix(-2.5, -3.5, u), mx = mix(1.02, .36, u), my = mix(-2.1, -3.15, u);
   ctx.fillStyle = SKIN_D; ctx.beginPath(); ctx.ellipse(nx * r, ny * r, r * .32, r * .36, .8, 0, 7); ctx.fill();
   ctx.fillStyle = "#5A3420"; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; ctx.beginPath(); ctx.arc((mx + Math.cos(a) * .3) * r, (my + Math.sin(a) * .36) * r, r * .058, 0, 7); ctx.fill(); }
   ctx.strokeStyle = "#B23A2A"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...P(mx, my + .38)); ctx.lineTo(...P(mx, my + .5)); ctx.stroke();
   // the arm that hits the ground
   line(go([[1.35, -2.12], [2.12, -1.35], [1.82, -.55]], [[1.1, -3.05], [1.6, -2.4], [1.2, -1.85]]), .5, KURTA, KURTA_D); line(go([[1.35, -2.12], [1.72, -1.75]], [[1.1, -3.05], [1.35, -2.72]]), .66, KURTA, KURTA_D); line(go([[1.98, -.95], [1.8, -.45]], [[1.4, -2.1], [1.1, -1.75]]), .38, GOLD, GOLD_D); fist(mix(1.74, .92, u), mix(-.2, -1.6, u), .27);
-  ctx.save(); ctx.translate(hx * r, hy * r); ctx.rotate(mix(.42, .1, L.up) * (1 - u)); ctx.scale(HEAD_S, HEAD_S * mix(.86, 1, L.up)); drawHead(r, "okay", t, false); ctx.restore();
+  ctx.save(); ctx.translate(hx * r, hy * r); ctx.rotate(mix(.66, .1, L.up) * (1 - u)); ctx.scale(HEAD_S, HEAD_S * mix(.84, 1, L.up)); pet.yaw = mix(.62, 0, L.up) * (1 - u); drawHead(r, "okay", t, false);
+  if (L.eyes > 0) for (const sd of [-1, 1]) { const x = turnedX(r, sd * r * .8 * .41, -r * .2), y = -r * .2; for (const [R, a] of [[.42, .55], [.17, .95]]) { const q = ctx.createRadialGradient(x, y, 0, x, y, R * r); q.addColorStop(0, "rgba(255,250,220," + a * L.eyes + ")"); q.addColorStop(.45, "rgba(255,204,92," + .7 * a * L.eyes + ")"); q.addColorStop(1, "rgba(255,180,60,0)"); ctx.fillStyle = q; ctx.beginPath(); ctx.ellipse(x, y, R * r * 1.25, R * r * .8, 0, 0, 7); ctx.fill(); } }
+  ctx.restore();
+  if (L.glow > 0) { ctx.save(); ctx.globalCompositeOperation = "source-atop"; const q = ctx.createRadialGradient(1.74 * r, 0, 0, 1.74 * r, 0, 4.2 * r); q.addColorStop(0, "rgba(255,190,80," + .55 * L.glow + ")"); q.addColorStop(.5, "rgba(255,170,60," + .22 * L.glow + ")"); q.addColorStop(1, "rgba(255,160,50,0)"); ctx.fillStyle = q; ctx.fillRect(-4 * r, -6 * r, 10 * r, 7 * r); ctx.restore(); }   // lit from below
+  slabs(true);
   ctx.restore();
 }
-function drawMe(t) { if (window.__p.land) return drawLanding(window.__p, t);`);
+function drawMe(t) { if (window.__p.land) return drawLanding(window.__p, t); if (window.__p.whirl) return drawWhirl(window.__p, t);`);
   swap(/const FRONT = \{ think: true, sip: true \};/, 'const FRONT = { think: true, sip: true, power: true, diya: true };');
   swap(/function drawFront\(r, t, g\) \{/, `function drawFront(r, t, g) {
   if (g === "diya") { const D = window.__p.diya, k = BODY_SX / BODY_SY, pts = window.__diya; ctx.save(); ctx.scale(1, k); ctx.translate(0, -D.rise * r * 1.5); ctx.globalAlpha = D.a; ctx.lineCap = ctx.lineJoin = "round";
@@ -175,18 +185,19 @@ if (SUPER) {
   A.fly = cyc(12, f => ({ g: 'fly', expr: 'serious', ly: -1, legs: [[-.02 + .02 * S1(f), .04], [-.2 - .03 * S1(f), .42 + .04 * S1(f)]], point: .9, cape: { len: -1.7 + .12 * S1(f), w: .95 + .06 * S1(f + 1), f, side: .1 * S1(f) } }));
   A.hover = cyc(16, f => ({ g: 'hero', expr: 'smile', legs: [[.08 + .03 * S1(f), -.06], [-.24 + .04 * S1(f + 1.2), .5]], point: .6, cape: { len: .05 + .12 * S1(f), w: 1.6 + .1 * S1(f + 2), f, side: .3 * S1(f) } }));
   A.hero = cyc(16, f => ({ g: 'hero', expr: 'serious', cape: { len: .42 + .1 * S1(f), w: 1.75, f, side: .35 + .15 * S1(f) } }));
-  A.drop = cyc(10, f => ({ g: 'drop', expr: 'serious', ly: 1, legs: [[.12 + .03 * S1(f * 2), -.12], [-.62, 1.0 + .04 * S1(f)]], point: .55, cape: { len: 5.5 + .15 * S1(f), w: 1.25 + .08 * S1(f + 1), f, side: .12 * S1(f) } }));
+  A.drop = cyc(10, f => ({ g: 'drop', expr: 'serious', ly: 1, legs: [[.12 + .03 * S1(f * 2), -.12], [-.62, 1.0 + .04 * S1(f)]], point: .55, fx: { meteor: f }, cape: { len: 5.5 + .15 * S1(f), w: 1.25 + .08 * S1(f + 1), f, side: .12 * S1(f) } }));
   A.rise = Array.from({ length: 8 }, (_, i) => { const k = (i + 1) / 8, u = k * k * (3 - 2 * k); return { land: { t: 2 + i / 20, d: 1, cape: 1, up: 1, dip: 0, glow: 0, crack: 0, flash: 0, u }, expr: 'serious' }; });
   for (const [k, q] of [['clingl', -1], ['clingr', 1]]) A[k] = cyc(8, f => { const hold = [[q * 1.1, -2.85], [q * 1.2, -2.2], [q * 1.72, -3.5]], free = [[-q * 1.1, -2.85], [-q * 2.4, -2.25], [-q * 1.06, -1.72]], w = .03 * S1(f), near = [-q * (.95 + w), q * 1.0], far = [-q * (.5 - w), q * .1];   // one hand on the edge, one on the hip, a foot braced
     return { g: 'cling', arms: q < 0 ? [hold, free] : [free, hold], legs: q < 0 ? [near, far] : [far, near], toes: q, point: .1, lx: -q * .9, expr: 'smile', cape: { len: .25 + .1 * S1(f), w: 1.35, f, side: -q * (.55 + .12 * S1(f)) } }; });
   A.diya = Array.from({ length: 28 }, (_, i) => { const k = Math.min(1, i / 17), g = Math.max(0, Math.min(1, (i - 16) / 4)), rise = Math.max(0, (i - 21) / 6) ** 1.6, q = DIYA[Math.round(k * (DIYA.length - 1))], d = Math.max(0, Math.min(1, (i - 17) / 4)), hand = [q[0] - .3 + (1.45 - q[0] + .3) * d, q[1] + .12 + (-2.0 - q[1] - .12) * d];
     return { g: 'diya', arms: [[[-1.1, -2.85], [-2.4, -2.25], [-1.06, -1.72]], [[1.1, -2.85], [1.5, -1.6], hand]], lx: i > 24 ? 0 : .9, ly: i > 21 ? -.8 : -.3, expr: i > 17 ? 'smile' : 'calm', diya: { k, glow: g, rise, a: 1 - Math.max(0, (i - 23) / 4.5) }, cape: { len: .45, f: i / 14 * TAU, side: -.2 } }; });
   const out = k => 1 - (1 - Math.min(1, Math.max(0, k))) ** 2.2, soft = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-  A.land = Array.from({ length: 30 }, (_, i) => { const t = i / 15, up = soft((t - 1.0) / .4);
-    return { land: { t, d: out(t / .62), cape: t < .07 ? -.1 : soft((t - .05) / .62) * 1.0, up, dip: Math.exp(-t * 7) * Math.cos(t * 15), glow: t < .05 ? 1 : Math.max(0, 1 - (t - .05) / 1.35) ** 1.2, crack: 1 - soft((t - .75) / .7), flash: Math.max(0, 1 - t / .15) }, expr: 'serious', ly: up < .5 ? 1 : 0 }; });
+  A.land = Array.from({ length: 36 }, (_, i) => { const t = i / 18, up = soft((t - .85) / .55);
+    return { land: { t, d: out(t / .62), d2: out((t - .06) / .7), cape: t < .07 ? -.1 : soft((t - .05) / .62) * 1.0, up, dip: Math.exp(-t * 6) * Math.cos(t * 14), glow: t < .1 ? 1 : Math.max(0, 1 - (t - .1) / 1.45) ** 1.2, crack: 1 - soft((t - 1.15) / .6), flash: Math.max(0, 1 - t / .17), beams: Math.min(1, t / .05) * (1 - soft((t - .22) / .6)), slab: t < .03 ? .35 : (1 + .22 * Math.exp(-t * 9) * Math.cos(t * 20)) * (1 - soft((t - 1.2) / .55)), eyes: soft((t - .62) / .2) * (1 - soft((t - 1.45) / .4)) }, expr: 'serious', ly: up < .5 ? 1 : 0 }; });
   A.power = cyc(16, (f, i) => ({ g: 'power', expr: 'serious', orb: i < 11 ? i / 10 : 1 - (i - 10) * .07, cape: { len: .4, w: 1.7, f } }));
   A.dashl = cyc(12, f => ({ walk: -1, lx: -.9, expr: 'smile', phase: f, cape: { len: 1.2, w: 1.1, f, side: 1.5 } }));
   A.dashr = cyc(12, f => ({ walk: 1, lx: .9, expr: 'smile', phase: f, cape: { len: 1.2, w: 1.1, f, side: -1.5 } }));
+  powers.frames(A);
   A.idle.forEach(q => q.cape = { len: .5 }); for (const g of ['stretch', 'think', 'sip', 'namaste']) A['to' + g].forEach(q => { delete q.from.cape; }); A.talk.forEach(q => { q.cape = { len: .5 }; if (q.from) q.from.cape = { len: .5 }; }); for (const k of ['walkl', 'walkr']) A[k].forEach((q, i) => q.cape = { len: .6, f: i / 16 * TAU, side: k === 'walkl' ? .3 : -.3 });
 }
 (async () => {
