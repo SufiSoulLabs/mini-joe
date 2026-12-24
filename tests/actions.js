@@ -36,7 +36,7 @@ const state = st.data || st;
   await p.goto('http://local/'); await p.clock.runFor(1500);
   console.log('card:', await p.$eval('#noteBtn', e => e.hidden ? '(hidden)' : e.textContent));
   await p.screenshot({ path: __dirname + '/out/01-greet.png' });
-  await p.clock.runFor(7000);
+  await p.clock.runFor(24000);
   await p.screenshot({ path: __dirname + '/out/02-story.png' });
   const ls = () => p.evaluate(() => JSON.parse(localStorage.getItem('mini-me-v1')));
   let s = await ls();

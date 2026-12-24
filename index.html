@@ -1,4 +1,5 @@
 <title>Mini Me</title>
+<meta name="claude:search" content="A small living room with Mini Joe, a 2D sage-like character, and his pup. You can talk to him, tap things in the room, play fetch, breathe or chant together, and read the notes and poems he leaves. A virtual companion or pocket pet, drawn in warm colours.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap">
@@ -331,7 +332,7 @@ async function connect() {
 }
 
 /* ---------------- personality ---------------- */
-let sample = null, aiOn = true, perms = null;
+let sample = null, aiOn = true, perms = null, brainKnown = false;
 function brain(state) {   // "on" | "ask" | "off" | "none"
   const el = $("brain"), btn = $("brainBtn");
   el.classList.toggle("on", state === "on" || state === "ask");
@@ -342,7 +343,7 @@ function brain(state) {   // "on" | "ask" | "off" | "none"
   btn.hidden = state !== "off";
 }
 (async () => {
-  try { sample = window.claude?.use ? await window.claude.use("sample") : null; } catch (e) {}
+  try { sample = window.claude?.use ? await window.claude.use("sample") : null; } catch (e) {} brainKnown = true;
   try { perms = window.claude?.use ? await window.claude.use("permissions") : null; } catch (e) {}
   if (!sample) return brain("none");
   let st = "prompt"; try { if (perms) st = await perms.state("sample"); } catch (e) {}
@@ -482,6 +483,7 @@ function situation() {
     `local time ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${bedtime() ? " (past your usual bedtime)" : ""}, together for ${daysTogether()} days.` +
     (birthday().today ? " TODAY IS HIS BIRTHDAY: celebrate him warmly." : birthday().days <= 14 ? ` His birthday is in ${birthday().days} days.`
       : birthday().since <= 7 ? ` His birthday was ${birthday().since} days ago, on 26 November.` : "") +
+    ((S.life || []).length ? `\nLATELY IN YOUR ROOM (it really happened to you; bring one up only when it fits): ${S.life.slice(-6).map(e => e.text).join("; ")}.` : "") +
     (ichinenToday() ? `\nTODAY'S ICHINEN, pinned on your wall: "${ichinenToday().text}".` : "") +
     (S.pup ? `\nTHE PUP: a little Indian indie pup ${pupName() ? `named ${pupName()}` : "who doesn't have a name yet (big me is choosing it)"} lives in the room with you: fawn coat, white chest, red collar with a tiny bell. You adopted him because big me always wanted a pup. Right now he is ${{ sleep: "asleep", lie: "lying on the rug", sniff: "sniffing the tulsi", walk: "trotting around" }[pup.state] || "sitting nearby"}.` : "");
 }
@@ -698,6 +700,18 @@ function makePlaster() {
   g.fillStyle = v; g.fillRect(0, 0, w, h);
   plaster = { c, w: W };
 }
+/* The mountains outside his window: snow, pines, drifting cloud, birds by day, a few lit houses by night. */
+function drawHills(t, sk, x, y, w, h) {
+  const day = !sk.night, warm = (sk.hour > 16.5 && sk.hour < 20) || (sk.hour > 5.5 && sk.hour < 7.5); ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  for (let i = 0; i < 3; i++) { const cx = x + ((i * 61 + t * (1.4 + i * .5)) % (w + 60)) - 30, cy = y + h * (.14 + i * .11); ctx.fillStyle = day ? `rgba(255,255,255,${.5 - i * .1})` : "rgba(170,185,220,.1)"; for (const [a, b, q] of [[0, 0, 11], [10, 2, 8], [-10, 2, 8], [4, -4, 8]]) { ctx.beginPath(); ctx.ellipse(cx + a, cy + b, q, q * .42, 0, 0, 7); ctx.fill(); } }
+  const range = (base, amp, seed, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y + h); const P = []; for (let i = 0; i <= 8; i++) { const X = x + w * i / 8, Y = y + h * (base - amp * (i % 2 ? .55 + .45 * Math.abs(Math.sin(i * seed)) : .2 * Math.abs(Math.cos(i * seed)))); P.push([X, Y]); ctx.lineTo(X, Y); } ctx.lineTo(x + w, y + h); ctx.fill(); return P; };
+  const P = range(.78, .42, 1.7, day ? warm ? "#8A7FA6" : "#8FA9C4" : "#27335C"); ctx.fillStyle = day ? warm ? "#FFDCC8" : "#F7FBFF" : "#7C8CB8"; for (let i = 1; i < 8; i += 2) { const [X, Y] = P[i], q = w * .05; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + q, Y + q * 1.25); ctx.lineTo(X + q * .4, Y + q * .95); ctx.lineTo(X, Y + q * 1.5); ctx.lineTo(X - q * .45, Y + q); ctx.lineTo(X - q, Y + q * 1.3); ctx.fill(); }
+  range(.88, .2, 2.6, day ? warm ? "#6E7A74" : "#6F9480" : "#1C2846"); range(.99, .16, 3.4, day ? warm ? "#46563F" : "#4F7A52" : "#141E36");
+  ctx.fillStyle = day ? warm ? "#33442F" : "#355C3B" : "#0E1628"; for (let i = 0; i < 11; i++) { const X = x + w * (i + .5) / 11 + Math.sin(i * 5) * 3, q = 8 + (i * 7 % 6), Y = y + h - 1; ctx.beginPath(); ctx.moveTo(X, Y - q * 1.7); ctx.lineTo(X + q * .4, Y); ctx.lineTo(X - q * .4, Y); ctx.fill(); }
+  if (!day) for (let i = 0; i < 5; i++) { ctx.fillStyle = `rgba(255,200,110,${.55 + .3 * Math.sin(t * .8 + i * 3)})`; ctx.fillRect(x + w * (.14 + i * .17), y + h * (.84 + (i % 3) * .03), 1.8, 1.8); }
+  else if (!raining()) { ctx.strokeStyle = "rgba(50,55,70,.6)"; ctx.lineWidth = 1; for (let i = 0; i < 3; i++) { const X = x + ((t * 9 + i * 13) % (w + 160)) - 20, Y = y + h * .28 + i * 5 + Math.sin(t + i) * 3, f = Math.sin(t * 7 + i) * 2; ctx.beginPath(); ctx.moveTo(X - 4, Y - f); ctx.quadraticCurveTo(X - 1.5, Y - 1.5, X, Y); ctx.quadraticCurveTo(X + 1.5, Y - 1.5, X + 4, Y - f); ctx.stroke(); } }
+  ctx.restore();
+}
 function drawRoom(t, sk, dt) {
   const gy = ground(), ceil = H * .1;
   // wall
@@ -705,6 +719,8 @@ function drawRoom(t, sk, dt) {
   ctx.fillStyle = wg; ctx.fillRect(0, 0, W, gy);
   if (!plaster || plaster.w !== W) makePlaster();
   ctx.drawImage(plaster.c, 0, 0, W, gy);
+  // a painted dado on the lower wall, and the soft dark where walls meet
+  const dado = gy - (gy - ceil) * .3; ctx.fillStyle = "rgba(168,104,62,.17)"; ctx.fillRect(0, dado, W, gy - dado); ctx.fillStyle = "rgba(142,70,48,.5)"; ctx.fillRect(0, dado, W, 1.6); ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(0, dado + 1.6, W, 1);
   // a hairline crack in the plaster, like the real wall
   ctx.strokeStyle = "rgba(120,100,70,.18)"; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(W * .66, ceil + 4);
   ctx.lineTo(W * .665, ceil + 18); ctx.lineTo(W * .672, ceil + 30); ctx.lineTo(W * .668, ceil + 52); ctx.lineTo(W * .676, ceil + 70); ctx.stroke();
@@ -716,12 +732,14 @@ function drawRoom(t, sk, dt) {
   // window on the left, showing the real sky
   const wx = W * .06, wy = ceil + 40, ww = Math.min(W * .32, 150), wh = Math.min(gy - wy - 50, 150);
   const g = ctx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, sk.top); g.addColorStop(1, sk.bot);
+  ctx.fillStyle = "rgba(60,40,20,.16)"; ctx.fillRect(wx - 3, wy - 2, ww + 14, wh + 14);
   ctx.fillStyle = "#3A2A22"; ctx.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
   ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
   if (sk.night) { ctx.fillStyle = "#FFFFFF"; for (let i = 0; i < 8; i++) { ctx.globalAlpha = .4 + .4 * Math.sin(t + i * 2); ctx.fillRect(wx + ((i * 37) % ww), wy + ((i * 23) % (wh * .7)), 1.6, 1.6); }
     ctx.globalAlpha = 1; ctx.fillStyle = "#F4EFD8"; ctx.beginPath(); ctx.arc(wx + ww * .72, wy + wh * .3, 9, 0, 7); ctx.fill(); }
   else { ctx.fillStyle = "rgba(255,240,190,.9)"; ctx.beginPath(); ctx.arc(wx + ww * clamp((sk.hour - 6) / 13, .1, .9), wy + wh * .3, 10, 0, 7); ctx.fill(); }
-  ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(wx, wy, ww, wh);
+  drawHills(t, sk, wx, wy, ww, wh);
+  ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.fillRect(wx, wy, ww, wh);
   if (raining()) {   // grey sky, rain streaks and drops on the glass
     ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
     ctx.fillStyle = "rgba(60,70,92,.42)"; ctx.fillRect(wx, wy, ww, wh);
@@ -740,7 +758,8 @@ function drawRoom(t, sk, dt) {
   const breeze = Math.sin(t * 1.3) * 3 + Math.sin(t * 3.1) * 1.2;
   for (const sd of [0, 1]) {
     const cx0 = sd ? wx + ww + 6 : wx - 6, dir = sd ? -1 : 1, cw = ww * .2;
-    ctx.fillStyle = "#C9B28A"; ctx.beginPath(); ctx.moveTo(cx0, wy - 12);
+    const cg = ctx.createLinearGradient(cx0, 0, cx0 + dir * cw, 0); cg.addColorStop(0, "#B59C72"); cg.addColorStop(.45, "#D8C39B"); cg.addColorStop(1, "#BFA67B");
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.moveTo(cx0, wy - 12);
     ctx.lineTo(cx0 + dir * cw, wy - 12);
     ctx.quadraticCurveTo(cx0 + dir * (cw * .7) + breeze, wy + wh * .5, cx0 + dir * cw * .55 + breeze * 1.6, wy + wh + 16);
     ctx.lineTo(cx0 - dir * 4, wy + wh + 16); ctx.closePath(); ctx.fill();
@@ -765,12 +784,23 @@ function drawRoom(t, sk, dt) {
   ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ix + 5, shy - 27);
   for (let k = 1; k <= 12; k++) ctx.lineTo(ix + 5 + Math.sin(t * 1.4 + k * .7) * k * .9, shy - 27 - k * 4);
   ctx.stroke();
-  // dark wooden door on the right
+  // dark wooden door on the right: grain, bevelled panels, a toran of marigolds and mango leaves
   const dw = Math.min(W * .16, 70), dx = W - dw - 8, dy = ceil + 50;
-  ctx.fillStyle = "#3B261C"; ctx.fillRect(dx, dy, dw, gy - dy);
-  ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 2; ctx.strokeRect(dx + 8, dy + 10, dw - 16, (gy - dy) * .4); ctx.strokeRect(dx + 8, dy + (gy - dy) * .5, dw - 16, (gy - dy) * .42);
-  ctx.fillStyle = "#C9A75A"; ctx.fillRect(dx + 6, dy + (gy - dy) * .48, 4, 10);
+  ctx.fillStyle = "rgba(60,40,20,.18)"; ctx.fillRect(dx - 9, dy - 3, 5, gy - dy + 3);
+  const dg = ctx.createLinearGradient(dx, 0, dx + dw, 0); dg.addColorStop(0, "#4B3123"); dg.addColorStop(.5, "#3F2A1E"); dg.addColorStop(1, "#2F1E15"); ctx.fillStyle = dg; ctx.fillRect(dx, dy, dw, gy - dy);
+  ctx.strokeStyle = "rgba(20,10,4,.28)"; ctx.lineWidth = .7; for (let i = 0; i < 9; i++) { const gx = dx + 3 + i * (dw - 6) / 8; ctx.beginPath(); ctx.moveTo(gx, dy); for (let y = dy; y <= gy; y += 14) ctx.lineTo(gx + Math.sin(y * .05 + i * 2.1) * 1.3, y); ctx.stroke(); }
+  for (const [py, ph] of [[dy + 10, (gy - dy) * .4], [dy + (gy - dy) * .5, (gy - dy) * .42]]) { ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(dx + 8, py, dw - 16, ph); ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(dx + 8, py + ph); ctx.lineTo(dx + 8, py); ctx.lineTo(dx + dw - 8, py); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,220,180,.16)"; ctx.beginPath(); ctx.moveTo(dx + dw - 8, py); ctx.lineTo(dx + dw - 8, py + ph); ctx.lineTo(dx + 8, py + ph); ctx.stroke(); }
+  ctx.fillStyle = "#C9A75A"; ctx.fillRect(dx + 6, dy + (gy - dy) * .48, 4, 10); ctx.fillStyle = "rgba(255,250,220,.6)"; ctx.fillRect(dx + 6, dy + (gy - dy) * .48, 1.2, 10);
   ctx.fillStyle = "#2E1D15"; ctx.fillRect(dx - 5, dy - 5, dw + 10, 5); ctx.fillRect(dx - 5, dy - 5, 5, gy - dy + 5);
+  for (let i = 0; i <= 12; i++) { const u = i / 12, X = dx - 5 + u * (dw + 10), Y = dy - 1 + Math.sin(u * Math.PI * 2) ** 2 * 5; if (i % 2) { ctx.fillStyle = "#4F7A35"; ctx.beginPath(); ctx.ellipse(X, Y + 5, 1.9, 5, Math.sin(t * 1.1 + i) * .08, 0, 7); ctx.fill(); }
+    ctx.fillStyle = i % 2 ? "#F2B233" : "#E8892B"; ctx.beginPath(); ctx.arc(X, Y, 2.5, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(255,240,190,.45)"; ctx.beginPath(); ctx.arc(X - .7, Y - .8, .9, 0, 7); ctx.fill(); }
+  // his books, on a plank high on the wall
+  { const bx0 = W * .53, bx1 = dx - 12, by = ceil + 50; ctx.fillStyle = "rgba(60,40,20,.16)"; ctx.fillRect(bx0 + 2, by + 4, bx1 - bx0, 3); ctx.fillStyle = "#6B4630"; ctx.fillRect(bx0, by, bx1 - bx0, 4); ctx.fillStyle = "rgba(255,230,190,.25)"; ctx.fillRect(bx0, by, bx1 - bx0, 1);
+    const BK = ["#8E3B2E", "#2F4F6B", "#D9A441", "#4C6B4A", "#EDE0C4", "#6B3A56", "#B8623A", "#3C5E63", "#A8813C", "#7A2F2A"]; let X = bx0 + 4;
+    for (let i = 0; X < bx1 - 14; i++) { const w = 4 + (i * 7 % 4), h = 12 + (i * 5 % 6); if (i === 6) { ctx.save(); ctx.translate(X + 2, by); ctx.rotate(.24); ctx.fillStyle = BK[i]; ctx.fillRect(0, -h, w, h); ctx.restore(); X += w + 6; continue; }
+      ctx.fillStyle = BK[i % 10]; ctx.fillRect(X, by - h, w, h); ctx.fillStyle = "rgba(255,240,200,.5)"; ctx.fillRect(X + 1, by - h + 3, w - 2, 1); ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(X + w - .8, by - h, .8, h); X += w + .6; }
+    ctx.fillStyle = "#C79A3B"; ctx.beginPath(); ctx.arc(bx1 - 7, by - 4, 4, 0, 7); ctx.fill(); ctx.fillStyle = "#E2B654"; ctx.beginPath(); ctx.ellipse(bx1 - 7, by - 7.4, 3.4, 1.2, 0, 0, 7); ctx.fill(); }
   // switchboard beside the door
   const sbx = dx - 30, sby = dy + (gy - dy) * .42;
   ctx.fillStyle = "#F7F3EA"; ctx.fillRect(sbx, sby, 20, 26); ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.strokeRect(sbx, sby, 20, 26);
@@ -779,7 +809,8 @@ function drawRoom(t, sk, dt) {
   // two framed folk-art pictures
   folk.forEach((fig, i) => {
     const fw = Math.min(W * .17, 72), fh = fw * .62, fx = dx - fw - 18 - (i ? 12 : 0), fy = ceil + 60 + i * (fh + 22);
-    ctx.fillStyle = "#A8813C"; ctx.fillRect(fx - 4, fy - 4, fw + 8, fh + 8);
+    ctx.fillStyle = "rgba(60,40,20,.18)"; ctx.fillRect(fx - 1, fy, fw + 8, fh + 8);
+    ctx.fillStyle = "#A8813C"; ctx.fillRect(fx - 4, fy - 4, fw + 8, fh + 8); ctx.fillStyle = "rgba(255,240,200,.35)"; ctx.fillRect(fx - 4, fy - 4, fw + 8, 1); ctx.fillRect(fx - 4, fy - 4, 1, fh + 8);
     ctx.fillStyle = "#6E2A1E"; ctx.fillRect(fx, fy, fw, fh);
     ctx.strokeStyle = "#E3C08A"; ctx.fillStyle = "#E3C08A"; ctx.lineWidth = 1.2;
     for (const f of fig) { const px = fx + 6 + f.x * (fw - 12), base = fy + fh - 5, top = base - f.h * fh * .8;
@@ -789,6 +820,7 @@ function drawRoom(t, sk, dt) {
   });
   // wall clock showing the real time
   const ckx = W * .44, cky = ceil + 58, ckr = Math.max(11, Math.min(16, W * .035)), d = new Date();
+  ctx.fillStyle = "rgba(60,40,20,.2)"; ctx.beginPath(); ctx.arc(ckx + 2, cky + 3, ckr + 2.5, 0, 7); ctx.fill();
   ctx.fillStyle = "#3B2A20"; ctx.beginPath(); ctx.arc(ckx, cky, ckr + 2.5, 0, 7); ctx.fill();
   ctx.fillStyle = "#FBF7EC"; ctx.beginPath(); ctx.arc(ckx, cky, ckr, 0, 7); ctx.fill();
   ctx.fillStyle = "#3B2A20"; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.fillRect(ckx + Math.cos(a) * ckr * .8 - .7, cky + Math.sin(a) * ckr * .8 - .7, 1.4, 1.4); }
@@ -796,21 +828,21 @@ function drawRoom(t, sk, dt) {
   hand((d.getHours() % 12 + d.getMinutes() / 60) * Math.PI / 6, ckr * .5, 2, "#2A1E17");
   hand((d.getMinutes() + d.getSeconds() / 60) * Math.PI / 30, ckr * .75, 1.4, "#2A1E17");
   hand(d.getSeconds() * Math.PI / 30, ckr * .8, .8, "#B23A2A");
-  // floor
-  ctx.fillStyle = "#CFC3AB"; ctx.fillRect(0, gy, W, H - gy);
-  ctx.strokeStyle = "rgba(0,0,0,.07)"; ctx.lineWidth = 1;
-  for (let x = -W; x < W * 2; x += 46) { ctx.beginPath(); ctx.moveTo(W / 2 + (x - W / 2) * .55, gy); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = gy + 14; y < H; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // floor: polished stone tiles, light at the front, dark where it meets the wall
+  const flg = ctx.createLinearGradient(0, gy, 0, H); flg.addColorStop(0, "#BDAE93"); flg.addColorStop(.35, "#CFC3AB"); flg.addColorStop(1, "#DDD3BE"); ctx.fillStyle = flg; ctx.fillRect(0, gy, W, H - gy);
+  { const rows = [0, .16, .36, .62, 1], fxAt = (x, k) => W / 2 + (x - W / 2) * (.55 + .45 * k); for (let q = 0; q < 4; q++) for (let i = -9; i < 18; i++) { if ((i + q) % 2) continue; const a = W / 2 + (i - 4) * 46, y0 = gy + (H - gy) * rows[q], y1 = gy + (H - gy) * rows[q + 1];
+      ctx.fillStyle = "rgba(120,92,58,.075)"; ctx.beginPath(); ctx.moveTo(fxAt(a, rows[q]), y0); ctx.lineTo(fxAt(a + 46, rows[q]), y0); ctx.lineTo(fxAt(a + 46, rows[q + 1]), y1); ctx.lineTo(fxAt(a, rows[q + 1]), y1); ctx.fill(); }
+    ctx.strokeStyle = "rgba(90,66,38,.13)"; ctx.lineWidth = .8; for (let i = -9; i < 18; i++) { const a = W / 2 + (i - 4) * 46; ctx.beginPath(); ctx.moveTo(fxAt(a, 0), gy); ctx.lineTo(fxAt(a, 1), H); ctx.stroke(); } for (const k of rows.slice(1, 4)) { ctx.beginPath(); ctx.moveTo(0, gy + (H - gy) * k); ctx.lineTo(W, gy + (H - gy) * k); ctx.stroke(); } }
   ctx.fillStyle = "#BFAF92"; ctx.fillRect(0, gy - 4, W, 4);
   ctx.fillStyle = "#D8CCB2"; ctx.fillRect(0, gy - 12, W, 8); ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.fillRect(0, gy - 12, W, 1);
   // soft reflections in the polished floor
   ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(dx + 4, gy + 2, dw - 8, Math.min(20, H - gy));
   // a cotton dhurrie rug
   const rgx = W * .5, rgw = Math.min(W * .62, 300), rgt = gy + 6, rgb = Math.min(H - 6, gy + (H - gy) * .85);
-  ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.moveTo(rgx - rgw * .42, rgt); ctx.lineTo(rgx + rgw * .42, rgt); ctx.lineTo(rgx + rgw * .5, rgb); ctx.lineTo(rgx - rgw * .5, rgb); ctx.fill();
-  const stripes = ["#D9A441", "#F1E4C8", "#2F4F6B", "#F1E4C8", "#D9A441"];
-  stripes.forEach((c, i) => { const k = (i + 1) / (stripes.length + 1); const y = rgt + (rgb - rgt) * k, hw = rgw * (.42 + .08 * k);
-    ctx.fillStyle = c; ctx.fillRect(rgx - hw + 6, y - 1.5, hw * 2 - 12, 3); });
+  const rugAt = (u, v) => [rgx + rgw * (.42 + .08 * v) * u, rgt + (rgb - rgt) * v], quad = (u0, v0, u1, v1, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(...rugAt(u0, v0)); ctx.lineTo(...rugAt(u1, v0)); ctx.lineTo(...rugAt(u1, v1)); ctx.lineTo(...rugAt(u0, v1)); ctx.fill(); };
+  ctx.fillStyle = "rgba(60,35,15,.2)"; ctx.beginPath(); ctx.moveTo(rugAt(-1.02, 0)[0], rgt); ctx.lineTo(rugAt(1.02, 0)[0], rgt); ctx.lineTo(rugAt(1.03, 1)[0], rgb + 3); ctx.lineTo(rugAt(-1.03, 1)[0], rgb + 3); ctx.fill();
+  quad(-1, 0, 1, 1, "#8E3B2E"); quad(-.97, .05, .97, .14, "#D9A441"); quad(-.97, .86, .97, .95, "#D9A441"); quad(-.97, .17, .97, .2, "#F1E4C8"); quad(-.97, .8, .97, .83, "#F1E4C8"); quad(-.97, .24, .97, .76, "#7A2F25");
+  for (let i = -5; i <= 5; i++) { const u = i / 5.6, w = .085; for (const [k, c] of [[1, "#2F4F6B"], [.62, "#F1E4C8"], [.3, "#D9A441"]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(...rugAt(u, .5 - .22 * k)); ctx.lineTo(...rugAt(u + w * k, .5)); ctx.lineTo(...rugAt(u, .5 + .22 * k)); ctx.lineTo(...rugAt(u - w * k, .5)); ctx.fill(); } }
   ctx.strokeStyle = "#F1E4C8"; ctx.lineWidth = 1; for (let i = 0; i < 18; i++) { const fx = rgx - rgw * .5 + rgw * i / 17; ctx.beginPath(); ctx.moveTo(fx, rgb); ctx.lineTo(fx, rgb + 4); ctx.stroke(); }
   // sunlight from the window falling across the floor, with dust in the beam
   if (!sk.night && !raining()) {
@@ -823,16 +855,22 @@ function drawRoom(t, sk, dt) {
   drawLamp(t);
   drawWinterLights(t);
   drawIchinen(t);
+  drawKeepsakes(t);
   // a tulsi plant in a terracotta pot
   const tpx = Math.max(26, W * .07), tpy = gy + 2;
   ctx.fillStyle = "#A9573A"; ctx.beginPath(); ctx.moveTo(tpx - 13, tpy - 22); ctx.lineTo(tpx + 13, tpy - 22); ctx.lineTo(tpx + 9, tpy); ctx.lineTo(tpx - 9, tpy); ctx.fill();
+  ctx.fillStyle = "rgba(60,20,8,.25)"; ctx.beginPath(); ctx.moveTo(tpx + 4, tpy - 22); ctx.lineTo(tpx + 13, tpy - 22); ctx.lineTo(tpx + 9, tpy); ctx.lineTo(tpx + 3, tpy); ctx.fill(); ctx.strokeStyle = "rgba(241,228,200,.75)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= 8; i++) ctx[i ? "lineTo" : "moveTo"](tpx - 11 + i * 2.75, tpy - 13 + (i % 2 ? -3 : 0)); ctx.stroke();
   ctx.fillStyle = "#8E4630"; ctx.fillRect(tpx - 14, tpy - 25, 28, 4);
   ctx.fillStyle = Date.now() - (S.tulsiWet || 0) < 40 * 60e3 ? "#3A281C" : "#5E4532"; ctx.fillRect(tpx - 12, tpy - 25, 24, 2);   // damp soil after watering
   const perk = clamp(1 - (performance.now() - tulsiPerk) / 3500, 0, 1);
   ctx.strokeStyle = "#4C6B2E"; ctx.lineWidth = 1.4;
   for (let i = 0; i < 5; i++) { const ang = -1.2 + i * .6 + Math.sin(t * 1.2 + i) * .04 + perk * Math.sin(t * 10 + i * 1.7) * .09; ctx.beginPath(); ctx.moveTo(tpx, tpy - 25); ctx.lineTo(tpx + Math.sin(ang) * 22, tpy - 25 - Math.cos(ang) * 30); ctx.stroke();
     for (let j = 1; j <= 4; j++) { const lx = tpx + Math.sin(ang) * 22 * j / 4, ly = tpy - 25 - Math.cos(ang) * 30 * j / 4; ctx.fillStyle = j % 2 ? "#5F8A36" : "#6E9A3F";
-      ctx.beginPath(); ctx.ellipse(lx + 3, ly, 3.4, 1.8, .5, 0, 7); ctx.ellipse(lx - 3, ly, 3.4, 1.8, -.5, 0, 7); ctx.fill(); } }
+      ctx.beginPath(); ctx.ellipse(lx + 3, ly, 3.4, 1.8, .5, 0, 7); ctx.ellipse(lx - 3, ly, 3.4, 1.8, -.5, 0, 7); ctx.fill(); ctx.fillStyle = "rgba(220,240,170,.35)"; ctx.fillRect(lx + 2, ly - .8, 2, .7); }
+    if (i % 2 === 0) { const X = tpx + Math.sin(ang) * 22, Y = tpy - 25 - Math.cos(ang) * 30; for (let q = 0; q < 4; q++) { ctx.fillStyle = q % 2 ? "#9A7BB0" : "#7C5C96"; ctx.beginPath(); ctx.arc(X + Math.sin(ang) * q * 1.8, Y - q * 2.1, 1.5 - q * .2, 0, 7); ctx.fill(); } } }
+  // where walls, ceiling and floor meet, it is darker
+  { const sh = (x0, y0, x1, y1, a, X, Y, w, h) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(70,44,18,${a})`); g.addColorStop(1, "rgba(70,44,18,0)"); ctx.fillStyle = g; ctx.fillRect(X, Y, w, h); };
+    sh(0, ceil + 3, 0, ceil + 26, .2, 0, ceil + 3, W, 23); sh(0, gy, 0, gy + 12, .2, 0, gy, W, 12); sh(0, 0, 26, 0, .16, 0, ceil, 26, H - ceil); sh(W, 0, W - 22, 0, .16, W - 22, ceil, 22, H - ceil); }
   // ceiling fan (spins unless it's late and you're asleep)
   fanAngle += dt * (S.asleep ? 4 : 9);
   const fx = W * .6, fy = ceil * .55;
@@ -1065,10 +1103,17 @@ function drawFront(r, t, g) {
   }
 }
 
+/* Arms swing against the legs, bending as they come forward. */
+function swingArm(r, ph, wd, sd) { const a = Math.cos(ph) * wd, fwd = a * Math.sign(wd); limb(r, [sd * 1.08, -2.85], [sd * 1.14 + a * .28, -2.15], [sd * 1.08 + a * .72, -1.6 - Math.max(0, fwd) * .28]); }
 function drawBody(r, t, walking, pose = "stand", g = null) {
   const seated = pose !== "stand", arms = !seated && g && (g === "reach" ? reachLimbs() : LIMBS[g]);
-  const sw = walking ? Math.sin(t * 9) : 0;
-  if (!seated) {
+  const ph = pet.phase || 0, wd = walking ? clamp(pet.vx / 26, -1, 1) : 0, sw = walking ? Math.sin(ph) : 0;
+  if (walking && !seated && !arms) {   // a real stride: each foot plants, passes under him, lifts and swings through
+    const foot = k => { const a = ph + k * Math.PI; return [Math.cos(a) * .5 * wd + k * .16 - .08, -Math.max(0, -Math.sin(a)) * .2, Math.sin(a) < 0 ? -.35 * wd * Math.sin(a) : 0]; };
+    for (const k of [1, 0]) { const [fx, fy, tip] = foot(k), kx = fx * .5 + .1 * wd, col = k ? "#D6CDB9" : PAJAMA;
+      ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = col; ctx.lineWidth = r * .44; ctx.beginPath(); ctx.moveTo((k ? .1 : -.1) * r, -1.35 * r); ctx.quadraticCurveTo(kx * r + wd * r * .12, -.75 * r, fx * r, (-.28 + fy) * r); ctx.stroke();
+      ctx.save(); ctx.translate(fx * r, fy * r); ctx.rotate(tip); ctx.scale(wd < 0 ? -1 : 1, 1); ctx.fillStyle = k ? SKIN_D : SKIN; ctx.beginPath(); ctx.roundRect(-r * .16, -r * .12, r * .52, r * .14, r * .06); ctx.fill(); ctx.fillStyle = "#6B4A30"; ctx.fillRect(-r * .18, -r * .01, r * .56, r * .05); ctx.fillRect(r * .06, -r * .12, r * .07, r * .12); ctx.restore(); }
+  } else if (!seated) {
   // legs: loose pajama, leather sandals
   for (const sd of [-1, 1]) {
     ctx.save(); ctx.translate(sd * r * .3, -r * 1.45); ctx.rotate(sd * sw * .25);
@@ -1098,7 +1143,7 @@ function drawBody(r, t, walking, pose = "stand", g = null) {
     ctx.restore();
   }
   };
-  if (!seated && !arms) drawArms();
+  if (walking && !seated && !arms) swingArm(r, ph, wd, -Math.sign(wd) || -1); else if (!seated && !arms) drawArms();
   // long kurta, slightly flared
   const kg = ctx.createLinearGradient(-r, 0, r, 0); kg.addColorStop(0, KURTA_D); kg.addColorStop(.4, KURTA); kg.addColorStop(1, KURTA_D);
   ctx.fillStyle = kg; ctx.beginPath();
@@ -1132,6 +1177,7 @@ function drawBody(r, t, walking, pose = "stand", g = null) {
   ctx.fillStyle = "rgba(255,200,150,.35)"; for (let i = 0; i <= 14; i += 2) { const a = Math.PI * (.12 + .76 * i / 14); ctx.fillRect(Math.cos(a) * r * .42 - .5, -r * 3.12 + Math.sin(a) * r * .75 - 1, 1, 1); }
   ctx.fillStyle = "#4A2A18"; ctx.beginPath(); ctx.arc(0, -r * 2.33, r * .08, 0, 7); ctx.fill();   // guru bead
   ctx.strokeStyle = "#B23A2A"; ctx.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(0, -r * 2.27); ctx.lineTo(i * r * .03, -r * 2.05); ctx.stroke(); }
+  if (walking && !seated && !arms) swingArm(r, ph + Math.PI, wd, Math.sign(wd) || 1);
   if (arms) {
     for (const [s, e, h] of arms) limb(r, s, e, h);
     if (g === "namaste") drawPalms(r);
@@ -1197,8 +1243,9 @@ function drawMe(t) {
   const bounce = g === "laugh" ? -Math.abs(Math.sin(t * 15)) * r * .09 : 0;
   if (g === "reach") { let tx, ty; if (act && act.kind === "pin") { const n = noteGeo(); tx = n.x; ty = n.y + 8; } else if (act && act.kind === "petpup") { const h = pupHead(); tx = h.x; ty = h.y - r * .3; } else { const sg = shelfGeo(); tx = sg.dyx; ty = sg.shy - 9; }
     reachHand = [(tx - pet.x) / (r * BODY_SX), (ty - (base + bounce)) / (r * BODY_SY)]; }
+  const wk = !sitting && !g && Math.abs(pet.vx) > 5 ? clamp(pet.vx / 40, -1.3, 1.3) : 0, step = wk ? Math.abs(Math.sin(pet.phase || 0)) * r * .1 : 0, sway = wk || sitting || g ? 0 : Math.sin(t * .75) * .009;
   const nodY = g === "nod" ? Math.max(0, Math.sin((now - act.started) / 1000 * 11)) * r * .12 : 0;
-  ctx.save(); ctx.translate(pet.x, base + bounce); ctx.scale(1 + sq * .15, 1 - sq * .15 + breathe);
+  ctx.save(); ctx.translate(pet.x, base + bounce - step); if (wk || sway) ctx.transform(1, 0, -wk * .05 - sway, 1, 0, 0); ctx.scale(1 + sq * .15, 1 - sq * .15 + breathe);
   ctx.save(); ctx.scale(BODY_SX, BODY_SY); drawBody(r, t, Math.abs(pet.vx) > 5, sitting ? (mode.kind === "breathe" ? "sit" : mode.kind) : "stand", g); ctx.restore();
   ctx.save(); ctx.translate(0, -r * headOff + nodY);
   ctx.rotate(sitting && (mode.kind === "write" || mode.kind === "study") ? .08 : g === "laugh" ? -.07 : g === "think" ? .08 : g === "stretch" || g === "yawn" ? -.05 : pet.look.x * .05);
@@ -1273,11 +1320,13 @@ function pupPlan(now) {
   pup.chase = false;
   if (now > pup.nextIdea) {
     pup.nextIdea = now + rand(7000, 16000); const roll = Math.random();
-    pup.idea = roll < .58 ? "follow" : roll < .72 ? "tulsi" : roll < .86 ? "rug" : "wander";
+ pup.idea = roll < .16 && !act && !mode && !S.asleep ? "nudge" : roll < .58 ? "follow" : roll < .72 ? "tulsi" : roll < .86 ? "rug" : "wander";
     pup.ideaX = pup.idea === "wander" ? rand(r, W - r) : W * .5 + rand(-50, 50);
   }
   if (act && act.kind === "water") pup.idea = "tulsi";
-  if (pup.idea === "tulsi") { pup.goal = clamp(tulsiX() + r * (act && act.kind === "water" ? 3.8 : 1.5), r, W - r); pup.mood = "sniff"; }
+  if (pup.scared > 0) { pup.goal = clamp(pet.x + (pup.x >= pet.x ? 1 : -1) * r * 1.35, r, W - r); pup.mood = "lie"; return; }   // thunder: straight to Joe
+  if (pup.idea === "nudge") { pup.goal = clamp(pet.x + (pup.x >= pet.x ? 1 : -1) * r * 2, r, W - r); pup.mood = "sit"; }
+  else if (pup.idea === "tulsi") { pup.goal = clamp(tulsiX() + r * (act && act.kind === "water" ? 3.8 : 1.5), r, W - r); pup.mood = "sniff"; }
   else if (pup.idea === "follow") { const side = pup.x >= pet.x ? 1 : -1; let gx = pet.x + side * r * 1.9; if (gx < r || gx > W - r) gx = pet.x - side * r * 1.9; pup.goal = gx; pup.mood = "sit"; }
   else { pup.goal = pup.ideaX; pup.mood = pup.idea === "rug" ? "lie" : "sit"; }
 }
@@ -1298,7 +1347,8 @@ function updatePup(dt, now) {
   if (fetchGame && ball && ball.state === "mouth" && !pup.vx && !pup.y && Math.abs(pup.x - (pup.goal ?? pup.x)) < 6) fetchDelivered();
   if (fetchGame && ball && ball.state !== "mouth" && !ball.dropped) pup.f = Math.sign(ball.x - pup.x) || pup.f;
   pup.state = pup.vx ? "walk" : pup.mood;
-  pup.happy = Math.max(0, pup.happy - dt);
+  pup.happy = Math.max(0, pup.happy - dt); if (pup.scared > 0) pup.scared -= dt;
+  if (pup.idea === "nudge" && !pup.vx && far < 6 && !act && !mode && !busy && !fetchGame && !S.asleep) { pup.idea = "follow"; pup.nextIdea = now + 12000; pup.happy = 1.5; if (!pup.y) pup.vy = 110; doAct("petpup"); }   // a paw on the kurta, and Joe gives in
   if (pup.state === "sleep" && Math.random() < dt * .35) { const h = pupHead(); parts.push({ kind: "z", x: h.x + 6, y: h.y - 8, vx: 8, vy: -16, life: 1.6, t: 0, r: .6 }); }
   if (act && act.kind === "petpup" && act.until && Math.random() < dt * 1.6) { const h = pupHead(); burst("heart", h.x, h.y - 8, 1); }
 }
@@ -1357,7 +1407,7 @@ function drawPup(t) {
     ctx.fillStyle = FUR_L; ctx.beginPath(); ctx.ellipse(.02, -.07, .32, .11, 0, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(.62, -1.55, .3, .48, .1, 0, 7); ctx.fill();
     collar(.6, -2.05, 0);
-    head(.95, -2.6, happy ? -.15 + Math.sin(t * 9) * .05 : Math.sin(t * .8) * .05, false);
+    head(.95, -2.6, speaking() && !happy ? -.3 * Math.sin(t * .9) - .08 : happy ? -.15 + Math.sin(t * 9) * .05 : Math.sin(t * .8) * .05, false);
   } else {
     const sniff = st === "sniff";
     tail(-1.15, -1.7, -.25, 1.0);
@@ -1647,27 +1697,59 @@ function birthday() {
   return { today: days === 0, days, since, year: last.getFullYear() };
 }
 
-/* What he did while you were away, worked out from the real days and weather that passed. */
+/* What happened to him while you were away. Small things, never the same ones twice in a row; some leave something behind in the room. */
 const HI_NUM = ["", "ek", "do", "teen", "chaar", "paanch", "chhe", "saat"];
+const LIFE = [
+  { id: "feather", prop: "feather", text: "ek neeli chidiya khidki pe aake baithi. Kuch nahi boli. Ek pankh chhod gayi" },
+  { id: "sandal", prop: "sandal", pup: 1, text: "HOPE ne meri ek chappal chhupa di. Do ghante dhoondhi. Uske neeche thi" },
+  { id: "boat", prop: "boat", rain: 1, text: "itni baarish hui ki maine kaagaz ki naav banayi. Phir samajh aaya, nadi toh hai hi nahi" },
+  { id: "book", prop: "book", text: "ek kitaab padhte padhte so gaya. Jis page pe ruka tha, wahin se zindagi shuru thi" },
+  { id: "marigold", prop: "marigold", text: "darwaze ki toran se ek genda gir gaya. Diye ke paas rakh diya. Dono khush lag rahe the" },
+  { id: "cone", prop: "cone", pup: 1, text: "HOPE kahin se ek pinecone le aaya. Kahan se, yeh usne nahi bataya" },
+  { id: "power", text: "ek raat bijli chali gayi. Sirf diya tha. Kamra pehle se bada lagne laga" },
+  { id: "tea", text: "chai ubal ke gir gayi, kyunki main baadal dekh raha tha. Baadal behtar the" },
+  { id: "snow", winter: 1, text: "pahaadon pe nayi barf giri. Poori subah bas wahi dekhta raha" },
+  { id: "sneeze", pup: 1, text: "main daimoku kar raha tha aur HOPE ne theek beech mein chheenk diya. Dono hans pade. Mantra bhi" },
+  { id: "spider", text: "fan ke paas ek makdi ne jaala banaya. Maine fan dheema kar diya. Uska bhi ghar hai" },
+  { id: "stars", text: "ek raat taare gine. Sattaasi pe neend aa gayi. Tum aage se ginna" },
+  { id: "leaf", text: "tulsi mein ek naya patta aaya. Chhota sa. Usse dekh ke pata nahi kyun, himmat aayi" },
+  { id: "letter", text: "tumhe ek chitthi likhi, phir phaad di. Seedha bolunga: accha laga ki tum aaye" },
+  { id: "dance", pup: 1, text: "ek gaana dimaag mein atak gaya. Main aur HOPE poore kamre mein naache. Kisi ne nahi dekha, shukar hai" },
+  { id: "silence", text: "ek poora din chup raha. Shaam tak apni hi awaaz ajeeb lagi" },
+  { id: "rangoli", text: "chawal ke aate se rangoli banayi. Phir usi pe pair rakh diya. Anicca, live demo" },
+  { id: "moon", text: "chaand itna paas tha ki lagaa darwaza khatkhataayega" },
+  { id: "howl", pup: 1, text: "HOPE raat ko chaand se baat kar raha tha. Jawaab bhi mil raha tha, shayad" },
+  { id: "roti", text: "gol roti banane ki koshish ki. Himachal ka naksha ban gaya. Kha liya" },
+  { id: "rainbow", rain: 1, text: "baarish ke baad indradhanush nikla. Teen minute ka. Teeno minute dekhe" },
+  { id: "race", pup: 1, text: "HOPE ke saath daud lagayi, tulsi se darwaze tak. Woh jeeta. Phir se jeeta" },
+];
+const lifeSays = e => e.text.replace(/HOPE/g, pupName() || "pup");
 function awayStory(ms) {
   if (ms < 10 * HOUR) return null;
-  const end = Date.now(), from = end - Math.min(ms, 21 * 24 * HOUR), dawns = new Set(), eves = new Set(), rain = new Set();
-  for (let t = from; t < end; t += HOUR) {
-    const d = new Date(t), h = d.getHours(), k = d.toDateString();
-    if (h === 6) dawns.add(k);
-    if (h === 21) eves.add(k);
-    if (h === 19 && dayHash(d) % 3 === 0) rain.add(k);
-  }
-  const days = Math.round(ms / (24 * HOUR)), n = x => HI_NUM[x] || String(x), bits = [];
-  if (dawns.size) bits.push(dawns.size > 1 ? "har subah daimoku kiya" : "subah daimoku kiya", dawns.size > 1 ? "tulsi ko roz paani diya" : "tulsi ko paani diya");
-  if (rain.size) bits.push(rain.size > 1 ? `${n(rain.size)} shaamein baarish hui, khidki se dekhi` : "ek shaam baarish hui, khidki se dekhi");
-  if (S.pup && S.pup.since < from) bits.push(`${pupName() || "pup"} ke saath khela`);
-  if (eves.size) bits.push("ek poem likhi. Notebook mein hai");
-  if (!bits.length) return null;
-  const open = days >= 2 ? `${n(days).replace(/^./, c => c.toUpperCase())} din ho gaye, big me.` : "Kal se nahi aaye, big me.";
-  const list = bits.length > 1 ? bits.slice(0, -1).join(", ") + ", aur " + bits[bits.length - 1] : bits[0];
-  return { text: `${open} Jab tum nahi the, ${list}.`, poem: eves.size > 0, watered: dawns.size > 0 };
+  const end = Date.now(), from = end - Math.min(ms, 21 * 24 * HOUR), days = Math.round(ms / (24 * HOUR)); let rained = false;
+  for (let t = from; t < end; t += HOUR) { const d = new Date(t); if (d.getHours() === 19 && dayHash(d) % 3 === 0) rained = true; }
+  const m = new Date().getMonth(), recent = (S.life || []).slice(-14).map(e => e.id), can = LIFE.filter(e => !recent.includes(e.id) && (!e.pup || (S.pup && S.pup.since < from)) && (!e.rain || rained) && (!e.winter || m === 11 || m < 2));
+  const got = [], pool = can.slice().sort(() => Math.random() - .5);
+  for (const e of pool) { if (got.length >= (days >= 2 ? 2 : 1)) break; if (got.some(g => g.prop && e.prop)) continue; got.push(e); }
+  if (!got.length) return null;
+  const open = days >= 2 ? `${(HI_NUM[days] || String(days)).replace(/^./, c => c.toUpperCase())} din ho gaye, big me.` : "Kal se nahi aaye, big me.";
+  return { days, events: got.map(e => ({ id: e.id, prop: e.prop || "", text: lifeSays(e), t: end - Math.random() * Math.min(ms, 2 * 864e5) })), text: `${open} ${got.map((e, i) => (i ? "Aur " : "") + lifeSays(e)).map(x => x.replace(/^./, c => c.toUpperCase())).join(". ")}.` };
 }
+/* Things he found or made, still lying around for a few days. Tap one and he tells you about it. */
+const keepsakes = () => (S.life || []).filter(e => e.prop && Date.now() - e.t < 5 * 864e5).slice(-3);
+function keepsakeAt(k) { const w = winRect(), gy = ground(), sg = shelfGeo(); return { feather: [w.x + w.w * .3, w.y + w.h + 3], cone: [w.x + w.w * .76, w.y + w.h + 1], marigold: [sg.shx + sg.shw * .1, sg.shy - 3], book: [W * .235, gy + 13], sandal: [W * .3, H - 13], boat: [W * .84, gy + 19] }[k]; }
+function drawKeepsakes(t) {
+  for (const e of keepsakes()) { const [x, y] = keepsakeAt(e.prop); ctx.save(); ctx.translate(x, y); ctx.lineCap = "round";
+    if (e.prop !== "feather" && e.prop !== "marigold" && e.prop !== "cone") { ctx.fillStyle = "rgba(50,30,10,.2)"; ctx.beginPath(); ctx.ellipse(0, 2, 12, 2.6, 0, 0, 7); ctx.fill(); }
+    if (e.prop === "feather") { ctx.rotate(-.35 + Math.sin(t * 1.3) * .05); ctx.fillStyle = "#3E78B8"; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-2, -5.5, 10, -1); ctx.quadraticCurveTo(-1, 3, -9, 0); ctx.fill(); ctx.strokeStyle = "#DCEBFA"; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-12, .5); ctx.lineTo(9, -1); ctx.stroke(); }
+    else if (e.prop === "cone") { ctx.fillStyle = "#6B4426"; ctx.beginPath(); ctx.ellipse(0, -5, 4, 5.5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#A87A4A"; ctx.lineWidth = .9; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, -10 + i * 2.6, 2 + (i % 3) * .6, .3, Math.PI - .3); ctx.stroke(); } }
+    else if (e.prop === "marigold") { for (const [q, c] of [[4.4, "#E8892B"], [3, "#F2B233"], [1.4, "#FFE08A"]]) { ctx.fillStyle = c; for (let i = 0; i < 9; i++) { const a = i * .698; ctx.beginPath(); ctx.arc(Math.cos(a) * q * .6, -3 + Math.sin(a) * q * .45, q * .42, 0, 7); ctx.fill(); } } }
+    else if (e.prop === "book") { ctx.fillStyle = "#8E3B2E"; ctx.beginPath(); ctx.moveTo(-14, -1); ctx.lineTo(-11, -7); ctx.lineTo(11, -7); ctx.lineTo(14, -1); ctx.fill(); ctx.fillStyle = "#FBF3DF"; ctx.beginPath(); ctx.moveTo(-12.5, -2); ctx.quadraticCurveTo(-6, -7.5, 0, -4); ctx.quadraticCurveTo(6, -7.5, 12.5, -2); ctx.lineTo(10, -8); ctx.quadraticCurveTo(5, -11, 0, -8); ctx.quadraticCurveTo(-5, -11, -10, -8); ctx.fill(); ctx.strokeStyle = "rgba(70,60,50,.5)"; ctx.lineWidth = .6; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(q * 2.5, -7.4 + i * 1.3); ctx.lineTo(q * (9 + i * .6), -7.9 + i * 1.6); ctx.stroke(); } }
+    else if (e.prop === "sandal") { ctx.rotate(-.18); ctx.fillStyle = "#5A3A22"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 3.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#8A6040"; ctx.beginPath(); ctx.ellipse(0, -1.2, 9.4, 2.8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#4A2E1A"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(6, -1.6); ctx.quadraticCurveTo(1, -7, -3, -2.4); ctx.stroke(); }
+    else if (e.prop === "boat") { ctx.rotate(Math.sin(t * .9) * .03); ctx.fillStyle = "#F7F3E6"; ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(13, -6); ctx.lineTo(7, 1); ctx.lineTo(-7, 1); ctx.fill(); ctx.fillStyle = "#E3DCC8"; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(7, -6); ctx.lineTo(-7, -6); ctx.fill(); ctx.strokeStyle = "rgba(80,70,50,.35)"; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, -6); ctx.moveTo(-13, -6); ctx.lineTo(0, -2); ctx.lineTo(13, -6); ctx.stroke(); }
+    ctx.restore(); }
+}
+function onKeepsake(p) { return keepsakes().slice().reverse().find(e => { const [x, y] = keepsakeAt(e.prop); return Math.abs(p.x - x) < 17 && Math.abs(p.y - (y - 4)) < 15; }); }
 
 /* ---------------- weather and night life ---------------- */
 function dayHash(d = new Date()) { const k = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); return ((k * 2654435761) >>> 0) % 1000; }
@@ -1687,7 +1769,7 @@ function updateNightLife(dt, now, sk) {
     else { const v = fly.leaving ? 45 : 26; fly.x += dx / d * v * dt + Math.sin(now / 300) * .5; fly.y += dy / d * v * dt + Math.cos(now / 410) * .5; }
   }
   if (raining() && Math.random() < dt / 70) {
-    flash = 1; thunder();
+    flash = 1; thunder(); if (S.pup && !S.asleep && pup.state !== "sleep") { pup.scared = 7; if (!act && !mode && !fetchGame && !busy) setTimeout(() => { if (!act && !mode && !S.asleep && !fetchGame) doAct("petpup"); }, 1500); }
     if (!bubble && !S.asleep && !busy && Math.random() < .5) say(pick(["Isn't thunder just nature's symphony?", "The raingods are at it again.", "*flinches* …okay, that was a loud one."]), 4000);
   }
   flash = Math.max(0, flash - dt * 2.5);
@@ -1901,9 +1983,10 @@ function update(dt, now) {
     else { if (now > pet.wanderAt) { pet.wanderTo = rand(40, W - 40); pet.wanderAt = now + rand(6000, 12000); } goal = pet.wanderTo ?? pet.x; }
   }
   const speed = (mode || act ? 70 : 34) * (mood() === "tired" ? .6 : 1);
-  const dx = goal - pet.x;
-  pet.vx = Math.abs(dx) > 4 && !S.asleep && !(mode && mode.seated) ? Math.sign(dx) * speed : 0;
-  pet.x = clamp(pet.x + pet.vx * dt, pet.r * 1.2, W - pet.r * 1.2);
+  const dx = goal - pet.x, want = Math.abs(dx) > 4 && !S.asleep && !(mode && mode.seated) ? Math.sign(dx) * Math.min(speed, 12 + Math.abs(dx) * 2.6) : 0;
+  pet.vx = S.asleep || (mode && mode.seated) ? 0 : want ? pet.vx + (want - pet.vx) * Math.min(1, dt * 6) : Math.abs(pet.vx) < 9 ? 0 : pet.vx * Math.max(0, 1 - dt * 14);   // he sets off gently and slows before he stops
+  const px0 = pet.x; pet.x = clamp(pet.x + pet.vx * dt, pet.r * 1.2, W - pet.r * 1.2);
+  pet.phase = ((pet.phase || 0) + Math.abs(pet.x - px0) * Math.PI / (pet.r * .84)) % (Math.PI * 2);   // feet keep pace with the ground
   if (pet.vx) pet.face = Math.sign(pet.vx);
   if (mode && mode.seated && mode.kind === "gaze") pet.face = -1;
   if (pet.y > 0 || pet.vy) { pet.vy -= 900 * dt; pet.y += pet.vy * dt; if (pet.y <= 0) { pet.y = 0; pet.vy = 0; pet.squish = .4; } }
@@ -2040,6 +2123,7 @@ function hideHint() { $("hint").style.opacity = 0; }
 /* Tap the tulsi, the diya or the window and he goes to it. */
 function tapRoom(p) {
   const gy = ground(), tx = tulsiX(), sg = shelfGeo(), w = winRect();
+  const kept = onKeepsake(p); if (kept) { hideHint(); say(`*smiles* Yeh? ${kept.text.replace(/^./, c => c.toUpperCase())}.`, 7000); return true; }
   if (onNote(p)) { hideHint(); const n = ichinenToday(); say(`*reads the note* Aaj ka ichinen: ${n.text}`, 6500); return true; }
   const onTulsi = Math.abs(p.x - tx) < 24 && p.y > gy - 64 && p.y < gy + 8;
   const onDiya = p.x > sg.shx - 8 && p.x < sg.shx + sg.shw + 8 && p.y > sg.shy - 46 && p.y < sg.shy + 12;
@@ -2307,20 +2391,26 @@ function render() {
 }
 
 let pendingStory = null;
-function tellStory(st) {
-  queueSay(st.text, 10000, () => { S.chat.push({ who: "pet", text: st.text, t: Date.now() }); S.chat = S.chat.slice(-30); save(); });
-  if (st.poem) setTimeout(async () => {   // the poem he wrote while you were gone
-    let piece = "";
-    if (sample && aiOn) { try { const r = await sample(situation() + `\nWhile big me was away for a few days you wrote one short piece alone at night in your room. Write it now: 2 to 4 short lines in your own poetic voice, under 200 characters, about missing someone who is also yourself, or about the quiet days. No title, no quotation marks, no emoji.`, { modelTier: "quick", cache: false });
-      piece = (r.text || "").trim().replace(/^["']|["']$/g, "").split("\n").filter(Boolean).slice(0, 4).join("\n").slice(0, 240); } catch (e) {} }
-    if (!piece) piece = OWN_LINES.find(l => !S.poems.some(p => p.text === l)) || pick(OWN_LINES);
-    S.poems.push({ text: piece, t: Date.now() - 6 * HOUR, away: true }); S.poems = S.poems.slice(-40); save();
-  }, 1500);
+/* He tells it in his own words when Claude is there, and writes a new poem out of it. Without Claude he tells it plainly, and claims no poem. */
+async function tellStory(st) {
+  let text = "", poem = "";
+  for (let i = 0; i < 14 && (i < 4 || !brainKnown); i++) await new Promise(ok => setTimeout(ok, 500));   // let Claude and the saved state arrive first
+  if (greet.recent) return;   // you were just here, on another device
+  S.life = (S.life || []).concat(st.events).slice(-24); save();
+  if (sample && aiOn) { try {
+    const r = await sample(situation() + `\nHe was away for ${st.days >= 2 ? st.days + " days" : "about a day"} and has just come back. While he was gone, this happened in your room:\n${st.events.map(e => "- " + e.text).join("\n")}\nTell him, as you would the moment he walks in: 2 or 3 short spoken sentences in Hinglish, under 230 characters, keeping what happened true, adding one fresh small detail. Do not list chores. Then write a new poem that came out of one of these moments: 2 to 4 short lines, nothing you have written before.\nAnswer in exactly this form:\nSTORY: <what you say>\nPOEM:\n<the lines>`, { modelTier: "quick", cache: false });
+    const m = String(r.text || "").match(/STORY:\s*([\s\S]*?)\s*POEM:\s*([\s\S]*)/i);
+    if (m) { text = m[1].trim().replace(/^["']|["']$/g, "").slice(0, 320); poem = m[2].trim().replace(/^["']|["']$/g, "").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 4).join("\n").slice(0, 260); }
+  } catch (e) {} }
+  if (poem && !S.poems.some(p => p.text === poem)) { S.poems.push({ text: poem, t: Date.now(), away: true }); S.poems = S.poems.slice(-40); }
+  text = text || st.text;
+  queueSay(text, 12000, () => { S.chat.push({ who: "pet", text, t: Date.now() }); S.chat = S.chat.slice(-30); save(); });
   save();
 }
 function greet(fromAccount, awayMs = away) {
   const hrs = awayMs / HOUR, h = new Date().getHours();
   const today = new Date().toDateString(), bd = birthday();
+  if (fromAccount && awayMs < 10 * HOUR) greet.recent = true;
   const story = greet.told ? null : awayStory(awayMs);
   if (story) greet.told = true;
   let msg;
