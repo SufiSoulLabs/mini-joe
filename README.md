@@ -40,7 +40,7 @@ If the switch is greyed out, if you use a OnePlus, or to see what he can do: [an
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole Mini Joe page, exactly as published (version 28). |
+| `index.html` | The whole Mini Joe page, exactly as published (version 30). |
 | `android/` | The floating Super Joe app and its APK. |
 | `tests/` | Browser tests that check his behaviour and take screenshots. |
 | `.claude/skills/joe-motion/` | A Claude skill for his movement: films it, measures it, and holds the rules. |
