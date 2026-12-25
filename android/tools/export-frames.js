@@ -24,7 +24,9 @@ swap(/requestAnimationFrame\(frame\);\s*\nconnect\(\);/, (SUPER ? powers.draw : 
   mode = p.mode ? { kind: p.mode, seated: true, ink: p.ink || 0 } : null;
   if (p.fx) fxBack(p, p.t || .35); drawMe(p.t || .35); if (p.fx) fxFront(p, p.t || .35); return cv.toDataURL('image/png'); };`);
 if (SUPER) {   // his ochre shawl becomes a cape, with a diya flame on the chest, a belt, gauntlets and boots
-  swap(/HEM = \.78,/, 'HEM = 1.0,'); swap(/const FIST = \{/, 'const FIST = { fly: 1, drop: 1, hero: 1, cling: 1, bolt: 1,'); swap(/FOOT = SKIN;/, 'FOOT = "#9A5427";'); swap(/function shawlCap\(r\) \{/, 'function shawlCap(r) { return;');
+  swap(/HEM = \.78,/, 'HEM = 1.0,'); swap(/const FIST = \{/, 'const FIST = { fly: 1, drop: 1, hero: 1, cling: 1, bolt: 1,'); swap(/FOOT = SKIN;/, 'FOOT = "#9A5427";'); swap(/function shawlCap\(r\) \{/, 'function shawlCap(r) { return yoke(r, 1);');
+  swap(/function yoke\(r\) \{/, 'function yoke(r, sd = -1) {'); swap(/shoulder\(r, -1, \.1, \.3\)/, 'shoulder(r, sd, .1, .3)');   // white cloth on both shoulders, starting outside the cape's collar
+  swap(/c = \[\(sd \* \.44 \+ yw \* \.05\) \* r, -3\.93 \* r\]/, 'c = [(sd * .84 + yw * .05) * r, -3.7 * r]'); swap(/\(a\[1\] - w - \.06\) \* r/, '(a[1] - w + .02) * r'); swap(/sd \* \.55 \* r, -3\.3 \* r\); ctx\.closePath\(\); ctx\.fill/, 'sd * .84 * r, -3.3 * r); ctx.closePath(); ctx.fill'); swap(/sd \* \.55 \* r, -3\.3 \* r\)/, 'sd * .84 * r, -3.3 * r)');
   swap(/const SKIN = /, 'const GOLD = "#E6AA35", GOLD_D = "#A06A1C", BOOT = "#9A5427", BOOT_D = "#6E3816", SKIN = ');
   swap(/function forearm\(r, c, w\) \{/, `function forearm(r, c, w) {
   cone(r, c, w, .235, .165, GOLD_D); cone(r, c, w, .205, .135, GOLD); const n = mixP(c, w, .86), m = mixP(c, w, .98); cone(r, n, m, .18, .18, GOLD_D); cone(r, mixP(c, w, .885), mixP(c, w, .955), .16, .16, "#FFD97A");

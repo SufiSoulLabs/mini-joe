@@ -95,7 +95,7 @@ function frames(A) {
   const spin = (i, n) => { const q = i / n; return q < .125 || q >= .875 ? 0 : q < .375 ? .95 : q < .625 ? 'back' : -.95; };
   A.whirl = Array.from({ length: 8 }, (_, i) => ({ whirl: { f: i / 8 * TAU, k: 1, turn: spin(i, 8) }, expr: 'smile' }));
   A.towhirl = Array.from({ length: 5 }, (_, i) => ({ whirl: { f: i / 8 * TAU, k: (i + 1) / 6, turn: spin(i * 2 % 8, 8) }, expr: 'serious' }));
-  const mind = (f, a, i) => ({ pad: 40, sky: 30, g: 'orbit', arms: [arm(-1, [-1.9, -2.2], [-2.05, -2.95 + .07 * Math.sin(f * 2)]), arm(1, [1.9, -2.2], [2.05, -2.95 + .07 * Math.sin(f * 2)])], expr: 'calm', lid: .16, legs: [[.1 + .03 * Math.sin(f), -.08], [-.2 + .03 * Math.sin(f + 1), .45]], point: .6, fx: { orbit: { f, a } }, cape: { len: .05 + .1 * Math.sin(f), w: 1.6, f, side: .25 * Math.sin(f) } });
+  const mind = (f, a, i) => ({ pad: 40, sky: 30, g: 'orbit', arms: [arm(-1, [-1.7, -1.6], [-1.92, -3.4 + .07 * Math.sin(f * 2)]), arm(1, [1.7, -1.6], [1.92, -3.4 + .07 * Math.sin(f * 2)])], expr: 'calm', lid: .16, legs: [[.1 + .03 * Math.sin(f), -.08], [-.2 + .03 * Math.sin(f + 1), .45]], point: .6, fx: { orbit: { f, a } }, cape: { len: .05 + .1 * Math.sin(f), w: 1.6, f, side: .25 * Math.sin(f) } });
   A.orbit = Array.from({ length: 36 }, (_, i) => mind(i / 36 * TAU, 1, i)); A.toorbit = Array.from({ length: 7 }, (_, i) => mind((i - 7) / 36 * TAU, (i + 1) / 8, i));
 }
 module.exports = { draw, frames };
